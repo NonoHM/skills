@@ -69,7 +69,9 @@ function pushed(words, dir) {
 	const sources = targets.slice(1).map((t) => t.replace(/^\+/, '').split(':')[0]).filter(Boolean);
 	for (const s of sources) git(['rev-parse', '--verify', '--quiet', `${s}^{commit}`], dir);
 	if (everything) sources.push('--branches', '--tags');
-	return [...(sources.length || targets.length > 1 ? sources : ['HEAD']), '--not', '--remotes'];
+	// Only what this destination already has is published. Not a known remote name: nothing is.
+	const known = targets[0] ? `--remotes=${targets[0]}` : '--remotes';
+	return [...(sources.length || targets.length > 1 ? sources : ['HEAD']), '--not', known];
 }
 
 const TEXT = /^(--(body|title|notes|description|message|subject)|-[btndm])$/;
@@ -111,6 +113,7 @@ try {
 	const { tool_input, cwd } = JSON.parse(readFileSync(0, 'utf8'));
 	const { commands, ...shell } = parse(tool_input.command);
 	let commits = false;
+	let read = false;
 	const found = [];
 	let dir = cwd ?? process.cwd();
 	for (let words of commands) {
@@ -135,8 +138,16 @@ try {
 		} else if (program === 'gh' && (args[0] === 'api' || /^(create|new|edit|comment|review|merge|close|upload)$/.test(args[1])))
 			texts = [...posted(words, dir, shell), ...shell.bodies.map((b) => ['the command', b])];
 		if (!texts.length) continue;
+		read = true;
 		const options = { terms: loadTerms(here), allowed: loadAllowed(here) };
 		for (const [name, text] of texts) for (const f of findPrivate(text, options)) found.push(`${name}: ${redact(f)}`);
+	}
+	// Not taken apart above (a wrapper, bash -c, a flag before the subcommand): read all of it.
+	const raw = tool_input.command.replace(/\\\n/g, '');
+	const pushes = /\bgit\b[^\n]*\bpush\b/.test(raw);
+	if (!read && (pushes || /\bgh\b[^\n]*\s(api|create|new|edit|comment|review|merge|close|upload)\b/.test(raw))) {
+		const text = pushes && existsSync(resolve(dir, '.git')) ? raw + published(['HEAD', '--not', '--remotes'], dir) : raw;
+		for (const f of findPrivate(text, { terms: loadTerms(dir), allowed: loadAllowed(dir) })) found.push(`the command: ${redact(f)}`);
 	}
 	if (found.length)
 		block(

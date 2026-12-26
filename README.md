@@ -42,7 +42,7 @@ These hooks catch mistakes, not attackers: they read known command shapes. Keep 
 ## How a skill gets in
 
 1. Write at least three evals in `evals/<skill>/<case>/`, before the skill.
-2. Run them without the skill and watch them fail.
+2. Run `node scripts/eval.mjs <skill> --red`: without the skill, they must fail.
 3. Write the smallest skill that fixes what failed.
 4. Run `node scripts/eval.mjs <skill>`. It compares both and prints `MERGE` or `DO NOT MERGE`.
 
@@ -58,7 +58,7 @@ node --test 'tests/*.test.mjs'
 scripts/install-test.sh
 ```
 
-Commits need [gitleaks](https://github.com/gitleaks/gitleaks). Evals need the `claude` CLI and use your plan; on Linux they also need `bubblewrap` and `socat`.
+Commits need [gitleaks](https://github.com/gitleaks/gitleaks). Evals need the `claude` CLI and use your plan. They run real agents in throwaway folders, outside a sandbox, with a short list of allowed tools: read a case before you run it.
 
 ## License
 

@@ -1,0 +1,7 @@
+# Private inputs and private names: never published
+import/
+.private-terms
+
+# Local eval output
+evals/results/
+node_modules/

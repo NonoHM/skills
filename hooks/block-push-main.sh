@@ -33,6 +33,8 @@ found_push=0
 # shellcheck source=lib-segments.sh
 . "$(dirname "$0")/lib-segments.sh" 2>/dev/null && declare -F segments >/dev/null \
   || { echo "Hook: lib-segments.sh not found, command blocked as a precaution." >&2; exit 2; }
+# Everything after the first push that git runs, so that a later word "push" hides nothing.
+words_after_push() { [[ "$1" =~ $GIT_PUSH ]] && printf '%s' "${1#*"${BASH_REMATCH[0]}"}"; }
 while IFS= read -r segment; do
   echo "$segment" | grep -Eq "$GIT_PUSH" || continue
   found_push=1
@@ -43,7 +45,7 @@ while IFS= read -r segment; do
   fi
   # Words after push: options and targets. positional = remote, then named branches.
   positional=0; named_ref=0; bad_ref=""; tags_only=0; skip_next=0
-  for word in $(sed -E 's/.*[[:space:]]push([[:space:]]|$)//' <<<"$segment"); do
+  for word in $(words_after_push "$segment"); do
     if [ "$skip_next" = 1 ]; then skip_next=0; continue; fi
     # Shell redirection, not a target: "> f", "2>&1", ">>f". Alone, it takes the next word.
     if [[ "$word" =~ ^[0-9]*[\<\>]+ ]]; then
@@ -69,9 +71,9 @@ while IFS= read -r segment; do
          fi ;;
     esac
     case "$word" in
-      --force|--force=*|--force-with-lease|--force-with-lease=*|--force-if-includes|+*)
+      --fo*|+*)  # git accepts the start of a long option
         echo "Blocked: forced push." >&2; exit 2 ;;
-      --mirror|--all|--branches)
+      --m*|--al*|--b*)
         echo "Blocked: $word also pushes main. Push your branch only." >&2; exit 2 ;;
       --*) ;;
       -*f*)

@@ -8,6 +8,7 @@ SKILLS_CLI=1.12.2 CLAUDE_CLI=2.1.358
 HOME=$(mktemp -d); export HOME DISABLE_TELEMETRY=1
 trap 'rm -rf "$HOME"' EXIT
 cd "$HOME"
+mkdir -p "$root/skills"  # git keeps no empty folder
 want=$(find "$root/skills" -mindepth 2 -maxdepth 2 -name SKILL.md -printf '%h\n' | xargs -r -n1 basename | sort)
 
 if [ -n "$want" ]; then

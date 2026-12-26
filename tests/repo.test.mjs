@@ -37,7 +37,7 @@ test('refused: a name Claude Code reserves', () => {
 
 test('refused: fewer than three evals, or an untagged one', () => {
 	assert.equal(check({ 'skills/demo/SKILL.md': skill('demo'), ...evals('demo', 2), ...readme('demo') }).code, 1);
-	assert.equal(check({ ...good('demo'), 'evals/demo/case-0/prompt.md': '---\ntags: [x]\n---\nGo.\n' }).code, 1);
+	assert.equal(check({ ...good('demo'), 'evals/demo/case-0/prompt.md': '---\ntags: [demo-extra]\n---\nGo.\n' }).code, 1);
 });
 
 test('a skill and its evals do not change together once the skill exists', () => {
@@ -73,7 +73,16 @@ test('the gate needs a measured gain and no regression', () => {
 	assert.equal(gate(result([[0.4, 0.4], [0.4, 0.4], [0.4, 0.4]])), 1, 'gain but still failing');
 });
 
+test('a run that fails to write its result does not reuse the previous one', () => {
+	const dir = repo({ ...good('demo'), 'evals/results/demo.json': result([[1, 0.6]])['r.json'], 'bin/claude': '#!/bin/sh\nexit 1\n' });
+	run(dir, 'chmod', ['+x', 'bin/claude']);
+	assert.equal(node(dir, 'scripts/eval.mjs', ['demo'], { env: { PATH: `${dir}/bin:${process.env.PATH}` } }).code, 2);
+});
+
 test('the gate refuses a run it cannot trust', () => {
+	const odd = (key) => ({ 'r.json': JSON.stringify({ cases: [{ name: 'c', aggregates: { score: 1, delta: 1 }, arms: { with: [{}], without: [{ [key]: true }] } }] }) });
+	assert.equal(gate(odd('aborted')), 2);
+	assert.equal(gate(odd('skippedPaidGraders')), 2);
 	assert.equal(gate(result([[1, 0.5]], { partial: true })), 2);
 	assert.equal(gate(result([])), 2);
 	assert.equal(gate(result([[1, undefined]])), 2, 'no comparison');

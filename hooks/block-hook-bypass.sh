@@ -69,7 +69,7 @@ if ! echo "$COMMAND" | grep -Eq '(^|[^[:alnum:]_-])git([[:space:]]|$)'; then
 fi
 
 # git accepts an unambiguous start of a long option: --no-veri is enough.
-if echo "$COMMAND" | grep -Eq -- '--no-veri'; then
+if segments "$COMMAND" | grep -Eq -- '--no-veri'; then
   echo "Blocked: --no-verify bypasses the hooks. Fix the finding or ask the owner." >&2
   exit 2
 fi
@@ -80,12 +80,12 @@ if segments "$COMMAND" | grep -Eq '(^|[^[:alnum:]_-])commit([[:space:]]+[^[:spac
   exit 2
 fi
 
-if echo "$COMMAND" | grep -Eq '(^|[[:space:];&|])(SKIP|PRE_COMMIT_ALLOW_NO_CONFIG|GITLEAKS_CONFIG|GITLEAKS_CONFIG_TOML)='; then
+if segments "$COMMAND" | grep -Eq '(^|[[:space:];&|])(SKIP|PRE_COMMIT_ALLOW_NO_CONFIG|GITLEAKS_CONFIG|GITLEAKS_CONFIG_TOML)='; then
   echo "Blocked: variable that disables or replaces a hook or the secret scan config." >&2
   exit 2
 fi
 
-if echo "$COMMAND" | grep -Eiq 'core\.hookspath'; then
+if segments "$COMMAND" | grep -Eiq 'core\.hookspath'; then
   echo "Blocked: changing core.hooksPath disables the hooks." >&2
   exit 2
 fi

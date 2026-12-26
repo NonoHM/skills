@@ -16,6 +16,19 @@ test('an accepted string is silent, another of the same kind is not', () => {
 	assert.equal(findPrivate(`${email} x${address}`, { allowed: [address] }).length, 1);
 });
 
+test('home paths are found behind a mount point too', () => {
+	for (const p of ['/mnt/c/Us' + 'ers/alice/x', '/c/Us' + 'ers/alice/x', '/var/ho' + 'me/alice/x', '~/x'])
+		assert.equal(findPrivate(`see ${p}`).length, p === '~/x' ? 0 : 1, p);
+	assert.equal(findPrivate('docs/ho' + 'me/page.md and https://a.test/ho' + 'me/x').length, 0);
+});
+
+test('--require-terms refuses to vouch without a names list', () => {
+	const dir = repo();
+	assert.equal(node(dir, 'scripts/scan.mjs', ['--require-terms', '--tree']).code, 0);
+	assert.equal(node(dir, 'scripts/scan.mjs', ['--require-terms', '--tree'], { env: { PRIVATE_TERMS: '' } }).code, 2);
+	assert.equal(node(dir, 'scripts/scan.mjs', ['--tree'], { env: { PRIVATE_TERMS: '' } }).code, 0);
+});
+
 test('--tree reads tracked files and their names', () => {
 	const dir = repo();
 	assert.equal(scan(dir, '--tree').code, 0);
@@ -69,4 +82,24 @@ test('a finding is redacted', () => {
 	const r = scan(dir, 'body.md');
 	assert.equal(r.code, 1);
 	assert.ok(!r.out.includes('acme-secret'));
+});
+
+test('--range is not blinded by a message that looks like a patch, a binary mark, or a merge', () => {
+	const message = repo();
+	commit(message, { 'a.md': 'x\n' }, 'one');
+	commit(message, { 'a.md': 'y\n' }, 'two\n\n- done for acme-secret');
+	assert.equal(scan(message, '--range', 'main..feature').code, 1);
+
+	const binary = repo({ '.gitattributes': '*.md binary\n' });
+	commit(binary, { 'a.md': `${homePath}\n` }, 'x');
+	assert.equal(scan(binary, '--range', 'main..feature').code, 1);
+
+	const merge = repo();
+	commit(merge, { 'a.md': 'x\n' }, 'x');
+	run(merge, 'git', ['switch', '-q', 'main']);
+	commit(merge, { 'b.md': 'x\n' }, 'y');
+	run(merge, 'git', ['merge', '-q', '--no-commit', 'feature']);
+	commit(merge, { 'c.md': 'acme-secret\n' }, 'merge');
+	commit(merge, { 'c.md': 'clean\n' }, 'clean');
+	assert.equal(scan(merge, '--range', 'feature..main').code, 1);
 });

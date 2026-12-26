@@ -32,16 +32,19 @@ jobs:
         env:
           # Names cannot live in a public file. Absent on pull requests from forks: the scan says so.
           PRIVATE_TERMS: ${{ secrets.PRIVATE_TERMS }}
-          BASE: ${{ github.event.pull_request.base.sha }}
-          HEAD: ${{ github.event.pull_request.head.sha }}
+          # Required except where GitHub gives no secret: forks and Dependabot.
+          STRICT: ${{ (github.event.pull_request.head.repo.fork || github.actor == 'dependabot[bot]') && ' ' || '--require-terms' }}
+          BASE: ${{ github.event.pull_request.base.sha || github.event.before }}
+          HEAD: ${{ github.event.pull_request.head.sha || github.sha }}
+          PR: ${{ github.event.pull_request.number }}
           TITLE: ${{ github.event.pull_request.title }}
           BODY: ${{ github.event.pull_request.body }}
         run: |
-          node scripts/scan.mjs --tree
-          if [ -n "$BASE" ]; then
-            node scripts/scan.mjs --range "$BASE..$HEAD"
+          node scripts/scan.mjs $STRICT --tree
+          node scripts/scan.mjs $STRICT --range "$BASE..$HEAD"
+          if [ -n "$PR" ]; then
             printf '%s\n%s\n' "$TITLE" "$BODY" > "$RUNNER_TEMP/pr.txt"
-            node scripts/scan.mjs "$RUNNER_TEMP/pr.txt"
+            node scripts/scan.mjs $STRICT "$RUNNER_TEMP/pr.txt"
           fi
       - name: Secrets
         run: |

@@ -29,7 +29,11 @@ table('push guard', 'block-push-main.sh', repo(), [
 	[2, 'git push'],
 	[2, 'git push --force origin feature'],
 	[2, 'git push origin +feature'],
-	[2, 'git push --all origin']
+	[2, 'git push --all origin'],
+	[2, 'git push origin main # then push'],
+	[2, 'git push \\\n  origin main'],
+	[2, 'git push --forc origin feature'],
+	[2, 'git push --mirr origin feature']
 ]);
 
 table('hook bypass guard', 'block-hook-bypass.sh', repo(), [
@@ -39,6 +43,8 @@ table('hook bypass guard', 'block-hook-bypass.sh', repo(), [
 	[0, 'gh pr merge 12 --squash'],
 	[2, 'git commit --no-verify -m x'],
 	[2, 'git commit -nm x'],
+	[2, 'git commit --no-ver"ify" -m x'],
+	[2, 'git commit \\\n  -n -m x'],
 	[2, 'SKIP=gitleaks git commit -m x'],
 	[2, 'rm .git/hooks/pre-commit'],
 	[2, 'git config core.hooksPath /dev/null'],
@@ -79,6 +85,62 @@ test('leak guard reads the commits a push would publish', () => {
 	assert.equal(leak('git push -u origin feature', dir).code, 2);
 	assert.equal(leak(`git -C ${dir} push -u origin feature`, '/').code, 2);
 	assert.equal(leak(`cd ${dir} && git push -u origin feature`, '/').code, 2);
+});
+
+test('leak guard reads the branch that is pushed, not the one checked out', () => {
+	const dir = repo();
+	commit(dir, { 'a.md': `${email}\n` }, 'x');
+	run(dir, 'git', ['switch', '-q', 'main']);
+	assert.equal(leak('git push origin feature', dir).code, 2);
+	assert.equal(leak('git push origin feature:other 2>&1 | tail -3', dir).code, 2);
+	assert.equal(leak('git push origin HEAD:other', dir).code, 0);
+	assert.equal(leak('git push origin nowhere', dir).code, 'unreadable');
+});
+
+test('leak guard uses the folder in effect when the command publishes', () => {
+	const leaky = repo();
+	commit(leaky, { 'a.md': `${email}\n` }, 'x');
+	const clean = repo();
+	assert.equal(leak(`git push origin feature && cd ${clean}`, leaky).code, 2);
+	assert.equal(leak(`(cd ${leaky} && git push origin feature)`, clean).code, 2);
+	assert.equal(leak(`git -C ${clean} status; git push origin feature`, leaky).code, 2);
+});
+
+test('leak guard reads bodies given on stdin, by api field, or as release files', () => {
+	const dir = repo();
+	write(dir, { 'body.md': email, 'ok.md': 'clean' });
+	assert.equal(leak(`gh pr create --title x --body-file - <<'EOF'\n${email}\nEOF`, dir).code, 2);
+	assert.equal(leak("gh pr create --title x --body-file - <<'EOF'\nclean\nEOF", dir).code, 0);
+	assert.equal(leak('cat body.md | gh pr create --title x --body-file -', dir).code, 'unreadable');
+	assert.equal(leak('gh api repos/a/b/issues -F body=@body.md', dir).code, 2);
+	assert.equal(leak('gh api repos/a/b/issues -f title=x -F body=@ok.md', dir).code, 0);
+	assert.equal(leak('gh pr create --title x --body "$(cat body.md)"', dir).code, 'unreadable');
+	assert.equal(leak(`gh pr create --title x --body "$(cat <<'EOF'\nclean\nEOF\n)"`, dir).code, 0);
+});
+
+test('leak guard keeps quoted text that looks like a flag or a move', () => {
+	const dir = repo();
+	const home = '/ho' + 'me/alice/x';
+	assert.equal(leak(`gh pr create --title x --body "To reproduce: cd ${home} && npm test"`, dir).code, 2);
+	assert.equal(leak('gh pr create --title x --body "Use grep -F foo"', dir).code, 0);
+	assert.equal(leak('cd missing && gh pr create --title acme-secret --body x', dir).code, 2);
+});
+
+test('leak guard accepts a body written in the same command, after reading it', () => {
+	const dir = repo();
+	const cmd = (text) => `cat > b.md <<'EOF'\n${text}\nEOF\ngh pr create --title x --body-file b.md`;
+	assert.equal(leak(cmd('clean'), dir).code, 0);
+	assert.equal(leak(cmd(email), dir).code, 2);
+	assert.equal(leak('echo x > b.md && gh pr create --title x --body-file b.md', dir).code, 'unreadable');
+	assert.equal(leak('gh api repos/a/b > /ho' + 'me/alice/x.json', dir).code, 0);
+});
+
+test('leak guard cannot read a commit that does not exist yet', () => {
+	const dir = repo();
+	assert.equal(leak('git add -A && git commit -m x && git push -u origin feature', dir).code, 'unreadable');
+	assert.equal(leak('cd "$(git rev-parse --show-toplevel)" && git push -u origin feature', dir).code, 0);
+	run(dir, 'git', ['branch', 'acme-secret']);
+	assert.equal(leak('git push origin acme-secret', dir).code, 2);
 });
 
 test('leak guard blocks on unreadable input', () => {

@@ -16,7 +16,7 @@ export const PATTERNS = {
 	// An address with a path. The bare word in prose is not an address and is not matched.
 	'claude-link': /claude[.]ai[/][A-Za-z0-9_-]/gi,
 	'home-path':
-		/(?<![\w.-])\/(?:home|Users)\/[A-Za-z0-9._-]+|\b[A-Za-z]:(?:\\{1,2}|\/)[Uu][Ss][Ee][Rr][Ss](?:\\{1,2}|\/)/g,
+		/(?:(?<![\w.-])|(?<=(?<![\w.-])\/(?:mnt\/[a-z]|[a-z]|var)))\/(?:home|Users)\/[A-Za-z0-9._-]+|\b[A-Za-z]:(?:\\{1,2}|\/)[Uu][Ss][Ee][Rr][Ss](?:\\{1,2}|\/)/g,
 	// Linear by construction: the lookbehind lets a match start only where a run starts, and every
 	// quantifier is bounded. An unanchored version took 29.5 s on 200 000 letters with no "@".
 	email:

@@ -27,7 +27,7 @@ for (const name of skills) {
 	}
 	if (description.length > 1024) fail(`description has ${description.length} characters, 1024 at most`);
 	if (description && !/\buse (it )?(when|before|after|for|to)\b/i.test(description)) fail('description does not say when to use it');
-	if (text.split('\n').length >= 500) fail('SKILL.md has 500 lines or more');
+	if (text.trimEnd().split('\n').length >= 500) fail('SKILL.md has 500 lines or more');
 	for (const [, link] of text.matchAll(/\]\((?!https?:|#)([^)#\s]+)/g)) {
 		const target = resolve('skills', name, link);
 		if (relative(resolve('skills', name), target).startsWith('..')) fail(`link leaves the skill folder: ${link}`);
@@ -39,7 +39,8 @@ for (const name of skills) {
 	if (cases.length < 3) fail(`${cases.length} evals, 3 at least`);
 	for (const c of cases) {
 		const dir = join('evals', name, c);
-		if (!new RegExp(`^tags: \\[.*\\b${name}\\b.*\\]$`, 'm').test(read(join(dir, 'prompt.md')))) fail(`${c}/prompt.md is not tagged ${name}`);
+		const tags = /^tags: \[(.*)\]$/m.exec(read(join(dir, 'prompt.md')))?.[1] ?? '';
+		if (!tags.split(',').some((t) => t.trim() === name)) fail(`${c}/prompt.md is not tagged ${name}`);
 		if (!existsSync(join(dir, 'graders'))) fail(`${c} has no grader`);
 	}
 }
@@ -48,7 +49,7 @@ for (const name of folders('evals')) if (name !== 'results' && !skills.includes(
 const at = process.argv.indexOf('--base');
 if (at > 0) {
 	const base = process.argv[at + 1];
-	const changed = git(['diff', '--name-only', `${base}...HEAD`]).split('\n');
+	const changed = git(['diff', '-z', '--no-renames', '--name-only', `${base}...HEAD`]).split('\0');
 	const before = git(['ls-tree', '-d', '--name-only', base, 'skills/']).split('\n');
 	for (const name of skills)
 		if (before.includes(`skills/${name}`) && ['skills', 'evals'].every((d) => changed.some((f) => f.startsWith(`${d}/${name}/`))))

@@ -4,12 +4,15 @@
 //   scan.mjs --tree           every tracked file, and its name
 //   scan.mjs --staged         lines added in the index
 //   scan.mjs --range <revs>   every commit of the range: author, message, added lines
+// With --require-terms, a missing list of private names is an error, not a warning.
 // Exit 0 clean, 1 findings, 2 cannot vouch.
 import { readFileSync } from 'node:fs';
-import { git, outgoing } from '../hooks/git-text.mjs';
+import { git, published, staged } from '../hooks/git-text.mjs';
 import { NO_TERMS, calibrate, findPrivate, loadAllowed, loadTerms, redact } from '../hooks/patterns.mjs';
 
-const [mode, ...rest] = process.argv.slice(2);
+const args = process.argv.slice(2).filter((a) => a !== '--require-terms');
+const strict = process.argv.includes('--require-terms');
+const [mode, ...rest] = args;
 
 function sources() {
 	if (mode === '--tree') {
@@ -19,10 +22,10 @@ function sources() {
 	if (mode === '--staged')
 		return [
 			['branch and file names', git(['branch', '--show-current']) + git(['diff', '--cached', '--name-only'])],
-			['staged lines', outgoing(['diff', '--cached'])]
+			['staged lines', staged()]
 		];
 	if (mode === '--range' && rest.length)
-		return [['commits', outgoing(['log', '-p', '--format=%an <%ae>%n%cn <%ce>%n%B', ...rest])]];
+		return [['commits', published(rest, undefined, '%an <%ae>%n%cn <%ce>%n%B')]];
 	if (!mode || mode.startsWith('--')) throw new Error('nothing to read: give files, --tree, --staged or --range <revisions>');
 	return [mode, ...rest].map((f) => [f, readFileSync(f, 'utf8')]);
 }
@@ -30,6 +33,7 @@ function sources() {
 try {
 	const kinds = calibrate();
 	const terms = loadTerms();
+	if (!terms?.length && strict) throw new Error('no list of private names');
 	if (!terms) console.error(NO_TERMS);
 	const allowed = loadAllowed();
 	const texts = sources();

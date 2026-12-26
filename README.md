@@ -29,11 +29,13 @@ The plugin checks each shell command before it runs. If a check cannot run, the 
 
 | Hook | Blocks |
 | :- | :- |
-| `block-push-main` | a push to the default branch, and any forced push |
+| `block-push-main` | a push to the default branch, a forced push, and a push that does not name its branch |
 | `block-hook-bypass` | `--no-verify` and other ways around git hooks, and admin merges |
 | `leak-guard` | a push or a GitHub write that contains a private link, home path, email, IBAN, outside image or private name |
 
 List your private names in `.private-terms`, one per line, and add that file to `.gitignore`. List exact strings you accept to publish in `.leak-allow`.
+
+`leak-guard` reads branch names, messages, file names and added lines of the commits to push, not their author. It must run on finished commits, so commit and push in two commands.
 
 These hooks catch mistakes, not attackers: they read known command shapes. Keep a branch rule on the server and a secret scan in CI.
 
@@ -46,7 +48,7 @@ These hooks catch mistakes, not attackers: they read known command shapes. Keep 
 
 The bar: a mean gain of at least 0.10, a mean score of at least 0.70, and no case clearly worse. Scores come from three runs per side, so a small difference is noise.
 
-A lesson from another project follows the same path: a real mistake becomes a failing eval in one pull request, then the fix comes in the next one. A skill and its evals never change together.
+A lesson from another project follows the same path: a real mistake becomes a failing eval in one pull request, then the fix comes in the next one. Once a skill exists, it never changes in the same pull request as its evals.
 
 ## Develop
 

@@ -7,11 +7,10 @@ export function git(args, cwd = process.cwd()) {
 	return r.stdout;
 }
 
-/** What a `git diff` or `git log -p` adds: messages, file names and "+" lines, not removed lines. */
-export function outgoing([command, ...args], cwd) {
-	const out = git([command, '--no-color', '--no-ext-diff', '-U0', ...args], cwd);
+/** File names and "+" lines of a patch. Binary-looking and merge changes included. */
+function added(args, cwd) {
 	let inHunk = false;
-	return out
+	return git([...args, '--no-color', '--no-ext-diff', '--no-textconv', '--text', '-U0'], cwd)
 		.split('\n')
 		.filter((line) => {
 			if (line.startsWith('diff --git ')) inHunk = false;
@@ -20,3 +19,9 @@ export function outgoing([command, ...args], cwd) {
 		})
 		.join('\n');
 }
+
+export const staged = (cwd) => added(['diff', '--cached'], cwd);
+
+/** All that a push of these revisions publishes. Messages are read apart: one can look like a patch. */
+export const published = (revisions, cwd, format = '%B') =>
+	git(['log', `--format=${format}`, ...revisions, '--'], cwd) + added(['log', '-p', '-m', '--format=', ...revisions], cwd);

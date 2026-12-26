@@ -14,7 +14,7 @@ const browser = await chromium.launch();
 const stop = async (code) => { await browser.close(); server.kill(); rmSync(copy, { recursive: true, force: true }); process.exit(code); };
 process.on('unhandledRejection', (e) => { console.error(e.message); stop(1); });
 process.on('uncaughtException', (e) => { console.error(e.message); stop(1); });
-await new Promise((r) => setTimeout(r, 500));
+for (let i = 0; i < 100 && !(await fetch(`http://localhost:${port}/`).catch(() => 0)); i++) await new Promise((r) => setTimeout(r, 100));
 async function open(path, { width = 390, answer, colorScheme } = {}) {
 	const page = await (await browser.newContext({ viewport: { width, height: 844 }, colorScheme })).newPage();
 	if (answer) await page.route((u) => u.pathname.startsWith('/api/'), answer);

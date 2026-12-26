@@ -92,12 +92,14 @@ const input = require('node:fs').readFileSync(0, 'utf8');
 const args = process.argv.slice(2);
 if (process.env.EVAL_FAIL) process.exit(1);
 if (args.includes('--plugin-dir')) require('node:fs').writeFileSync('done.txt', '');
-if (!args.includes('stream-json')) console.log(/<text>\\n.*good/.test(input) ? 'PASS' : 'FAIL');
+const seen = args.includes('Read') ? require('node:fs').readFileSync('shot.png', 'utf8') : /<text>\\n(.*)/.exec(input)?.[1];
+if (!args.includes('stream-json')) console.log(/good/.test(seen) ? 'PASS' : 'FAIL');
 else console.log(JSON.stringify({ type: 'result', result: args.includes('--plugin-dir') ? 'good' : 'bad', total_cost_usd: 0, duration_ms: 1 }));
 `;
 const fakeRun = (args: string[], env: Record<string, string> = {}) => {
 	const llm = { 'evals/demo/case-0/graders/g.md': '---\ntype: llm\n---\n\nPASS if good.\n', 'evals/demo/case-1/graders/g.md': '---\ntype: regex\npattern: good\n---\n', 'evals/demo/case-2/graders/g.md': '---\ntype: command\n---\n\n. "$EVAL_CASE/../shared.sh"\ntest -f "$NAME"\n', 'evals/demo/shared.sh': 'NAME=done.txt\n' };
-	const dir = repo({ ...good('demo'), ...llm, 'bin/claude': FAKE });
+	const picture = { 'evals/demo/case-0/graders/a-look.md': '---\ntype: llm\nfocus: { source: file, path: shot.png }\n---\n\nPASS if good.\n', 'evals/demo/case-0/graders/z-shot.md': '---\ntype: command\n---\n\ntest -f done.txt && echo good > shot.png\n' };
+	const dir = repo({ ...good('demo'), ...llm, ...picture, 'bin/claude': FAKE });
 	run(dir, 'chmod', ['+x', 'bin/claude']);
 	return node(dir, 'scripts/eval.ts', args, { env: { PATH: `${dir}/bin:${process.env.PATH}`, ...env } });
 };
@@ -105,7 +107,7 @@ const fakeRun = (args: string[], env: Record<string, string> = {}) => {
 test('a full run compares both sides and decides', () => {
 	const r = fakeRun(['demo', '--runs', '1']);
 	assert.equal(r.code, 0, r.out);
-	assert.match(r.out, /case-0: 0\.00 without, 1\.00 with/);
+	assert.match(r.out, /case-0: 0\.00 without, 1\.00 with/, 'the judge looks at a picture that a command grader took');
 	assert.match(r.out, /case-2: 0\.00 without, 1\.00 with/, 'a command grader reads the folder the agent worked in');
 	assert.match(r.out, /-> MERGE/);
 });

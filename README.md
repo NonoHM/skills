@@ -4,7 +4,11 @@ Generic skills for coding agents. Each one is here because it measurably beats t
 
 ## Skills
 
-None yet. The foundation comes first.
+| Skill | What it does | Without | With |
+| :- | :- | :- | :- |
+| [start-session](skills/start-session/SKILL.md) | Finds the real state of the repository before work starts, so nothing is redone or built on old code | 0.50 | 0.96 |
+
+Scores are the mean of the skill's evals, three runs per side, on Claude Sonnet 5.6. Other models will differ.
 
 ## Install
 

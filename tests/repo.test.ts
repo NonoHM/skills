@@ -92,7 +92,7 @@ const input = require('node:fs').readFileSync(0, 'utf8');
 const args = process.argv.slice(2);
 if (process.env.EVAL_FAIL) process.exit(1);
 if (args.includes('--plugin-dir')) require('node:fs').writeFileSync('done.txt', '');
-const seen = args.includes('Read') ? require('node:fs').readFileSync('shot.png', 'utf8') : /<text>\\n(.*)/.exec(input)?.[1];
+const seen = args.includes('stream-json') ? '' : args.includes('Read') ? require('node:fs').readFileSync('shot.png', 'utf8') : /<text>\\n(.*)/.exec(input)?.[1];
 if (!args.includes('stream-json')) console.log(/good/.test(seen) ? 'PASS' : 'FAIL');
 else console.log(JSON.stringify({ type: 'result', result: args.includes('--plugin-dir') ? 'good' : 'bad', total_cost_usd: 0, duration_ms: 1 }));
 `;

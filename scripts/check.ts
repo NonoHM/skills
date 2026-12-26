@@ -1,19 +1,19 @@
 #!/usr/bin/env node
-// Structure rules every skill must meet.   check.mjs [--base <ref>]
+// Structure rules every skill must meet.   check.ts [--base <ref>]
 import { existsSync, readFileSync, readdirSync } from 'node:fs';
 import { join, relative, resolve } from 'node:path';
-import { git } from '../hooks/git-text.mjs';
+import { git } from '../hooks/git-text.ts';
 
-const errors = [];
-const folders = (dir) => (existsSync(dir) ? readdirSync(dir, { withFileTypes: true }).filter((d) => d.isDirectory()).map((d) => d.name) : []);
-const read = (file) => (existsSync(file) ? readFileSync(file, 'utf8') : '');
+const errors: string[] = [];
+const folders = (dir: string) => (existsSync(dir) ? readdirSync(dir, { withFileTypes: true }).filter((d) => d.isDirectory()).map((d) => d.name) : []);
+const read = (file: string) => (existsSync(file) ? readFileSync(file, 'utf8') : '');
 const readme = read('README.md');
 const skills = folders('skills');
 // Claude Code does not load a personal skill with these names where its own /ship is available.
 const RESERVED = ['ship', 'ship-local', 'steward'];
 
 for (const name of skills) {
-	const fail = (why) => errors.push(`skills/${name}: ${why}`);
+	const fail = (why: string) => errors.push(`skills/${name}: ${why}`);
 	const text = read(`skills/${name}/SKILL.md`);
 	const front = /^---\n([\s\S]*?)\n---\n/.exec(text)?.[1] ?? '';
 	if (!/^[a-z0-9]+(-[a-z0-9]+)*$/.test(name) || RESERVED.includes(name)) fail('name not allowed');
@@ -33,6 +33,9 @@ for (const name of skills) {
 		if (relative(resolve('skills', name), target).startsWith('..')) fail(`link leaves the skill folder: ${link}`);
 		else if (!existsSync(target)) fail(`dead link: ${link}`);
 	}
+	// Text a reviewer cannot see but an agent reads (OWASP AI Agent Security, third-party skills).
+	for (const file of readdirSync(join('skills', name), { recursive: true, withFileTypes: true }))
+		if (file.isFile() && /[\p{Cf}\p{Co}]/u.test(read(join(file.parentPath, file.name)))) fail(`hidden character in ${file.name}`);
 	if (!readme.includes(`skills/${name}/SKILL.md`)) fail('not listed in README.md');
 
 	const cases = folders(join('evals', name));

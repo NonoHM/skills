@@ -21,7 +21,7 @@ Choose one way. Installing both gives you every skill twice.
 npx skills add NonoHM/skills
 ```
 
-**Skills and hooks**, as a Claude Code plugin (Claude Code 2.1.295 or later, with `node` and `git`):
+**Skills and hooks**, as a Claude Code plugin (Claude Code 2.1.295 or later, with `git` and Node 22.18 or later: older versions cannot run the hooks, and then every shell command is blocked):
 
 ```bash
 claude plugin marketplace add NonoHM/skills
@@ -53,9 +53,9 @@ These hooks catch mistakes, not attackers: they read known command shapes. Keep 
 ## How a skill gets in
 
 1. Write at least three evals in `evals/<skill>/<case>/`, before the skill.
-2. Run `node scripts/eval.mjs <skill> --red`: without the skill, they must fail.
+2. Run `node scripts/eval.ts <skill> --red`: without the skill, they must fail.
 3. Write the smallest skill that fixes what failed.
-4. Run `node scripts/eval.mjs <skill>`. It compares both and prints `MERGE` or `DO NOT MERGE`.
+4. Run `node scripts/eval.ts <skill>`. It compares both and prints `MERGE` or `DO NOT MERGE`.
 
 The bar: a mean gain of at least 0.10, a mean score of at least 0.70, and no case clearly worse. Scores come from three runs per side, so a small difference is noise.
 
@@ -66,7 +66,7 @@ A lesson from another project follows the same path: a real mistake becomes a fa
 ```bash
 git config core.hooksPath .githooks
 npm ci --ignore-scripts && npm run types
-node --test 'tests/*.test.mjs'
+node --test 'tests/*.test.ts'
 scripts/install-test.sh
 ```
 

@@ -16,14 +16,17 @@ const ENV = {
 	PRIVATE_TERMS: 'acme-secret'
 };
 
-export function run(cwd, cmd, args, { input, env } = {}) {
+type Options = { input?: string; env?: Record<string, string> };
+type Files = Record<string, string>;
+
+export function run(cwd: string, cmd: string, args: string[], { input, env }: Options = {}) {
 	const r = spawnSync(cmd, args, { cwd, input, encoding: 'utf8', env: { ...ENV, ...env } });
 	return { code: r.status, out: r.stdout + r.stderr };
 }
 
-export const node = (cwd, script, args, opts) => run(cwd, process.execPath, [join(ROOT, script), ...args], opts);
+export const node = (cwd: string, script: string, args: string[], opts?: Options) => run(cwd, process.execPath, [join(ROOT, script), ...args], opts);
 
-export function write(dir, files) {
+export function write(dir: string, files: Files) {
 	for (const [path, text] of Object.entries(files)) {
 		mkdirSync(dirname(join(dir, path)), { recursive: true });
 		writeFileSync(join(dir, path), text);
@@ -31,7 +34,7 @@ export function write(dir, files) {
 }
 
 /** A throwaway repository on branch `feature`, with one commit on `main`. */
-export function repo(files = { 'README.md': 'hello\n' }) {
+export function repo(files: Files = { 'README.md': 'hello\n' }) {
 	const dir = mkdtempSync(join(tmpdir(), 'skills-test-'));
 	run(dir, 'git', ['init', '-q', '-b', 'main']);
 	commit(dir, files, 'init');
@@ -39,7 +42,7 @@ export function repo(files = { 'README.md': 'hello\n' }) {
 	return dir;
 }
 
-export function commit(dir, files, message, env) {
+export function commit(dir: string, files: Files, message: string, env?: Options['env']) {
 	write(dir, files);
 	run(dir, 'git', ['add', '-A']);
 	return run(dir, 'git', ['commit', '-q', '--no-gpg-sign', '-m', message], { env });

@@ -26,5 +26,5 @@ claude plugin marketplace add "$source"
 claude plugin install method@nonohm-skills
 claude plugin list | grep -q 'method@nonohm-skills'
 plugin=$(find "$HOME/.claude/plugins/cache" -path '*/hooks/hooks.json' -printf '%h\n' | head -1)
-for f in hooks.json git-guard.mjs leak-guard.mjs git-text.mjs patterns.mjs; do test -s "$plugin/$f"; done
+for f in hooks.json git-guard.ts leak-guard.ts git-text.ts patterns.ts; do test -s "$plugin/$f"; done
 echo "installed: $(wc -w <<<"$want") skills with npx skills, and the plugin with its hooks"

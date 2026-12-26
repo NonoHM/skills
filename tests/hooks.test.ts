@@ -2,21 +2,22 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { test } from 'node:test';
-import { planted } from '../hooks/patterns.mjs';
-import { ROOT, commit, node, repo, run, write } from './helpers.mjs';
+import { planted } from '../hooks/patterns.ts';
+import { ROOT, commit, node, repo, run, write } from './helpers.ts';
 
 const { email } = planted();
-const input = (command, cwd) => ({ input: JSON.stringify({ tool_name: 'Bash', tool_input: { command }, cwd }) });
-const guard = (command, cwd) => node(cwd, 'hooks/git-guard.mjs', [], input(command, cwd)).code;
-const leak = (command, cwd) => {
-	const r = node(cwd, 'hooks/leak-guard.mjs', [], input(command, cwd));
+const input = (command: string, cwd: string) => ({ input: JSON.stringify({ tool_name: 'Bash', tool_input: { command }, cwd }) });
+const guard = (command: string, cwd: string) => node(cwd, 'hooks/git-guard.ts', [], input(command, cwd)).code;
+const leak = (command: string, cwd: string) => {
+	const r = node(cwd, 'hooks/leak-guard.ts', [], input(command, cwd));
 	// A block for a finding and a block for a failed read are told apart.
 	return { ...r, code: r.code === 2 && !r.out.includes('Private reference') ? 'unreadable' : r.code };
 };
 
-const table = (name, dir, rows) =>
+const table = (name: string, dir: string, rows: [code: number, command: string][]) =>
 	test(name, () => {
-		for (const [code, command] of rows) assert.equal(guard(command, dir), code, command);
+		const wrong = rows.filter(([code, command]) => guard(command, dir) !== code);
+		assert.deepEqual(wrong, []);
 	});
 
 table('push guard', repo(), [
@@ -40,7 +41,20 @@ table('push guard', repo(), [
 	[2, 'git push -c a=b origin feature'],
 	[2, 'git push origin HEAD'],
 	[2, 'git push origin heads/main'],
-	[2, "bash -c 'git push origin main'"]
+	[2, "bash -c 'git push origin main'"],
+	// A redirection does not end the command.
+	[2, 'git push origin feature 2>&1 main'],
+	[2, 'git push origin feature 2>&1 --force'],
+	[2, 'git push origin feature &> out.txt main'],
+	[0, 'git push origin feature >& out.txt'],
+	[0, 'git push origin feature 2>&1 | tail -3'],
+	// A quoted value of a global option can hold spaces and separators.
+	[2, 'git -C "my dir" push origin main'],
+	[2, "git -C 'a (b) & c' push origin main"],
+	[2, 'git -C my\\ dir push origin main'],
+	[2, 'git -c "user.name=A B" push origin main'],
+	[0, 'git -C "my dir" push origin feature'],
+	[0, 'git -C "my dir" commit -m "never push to main"']
 ]);
 
 table('hook bypass guard', repo(), [
@@ -59,7 +73,12 @@ table('hook bypass guard', repo(), [
 	[0, 'cp .git/hooks/a b'],
 	[2, 'cp a .git/hooks/'],
 	[2, 'echo x > .git/hooks/pre-commit'],
-	[2, 'pre-commit uninstall']
+	[2, 'pre-commit uninstall'],
+	[2, '"git" commit --no-verify'],
+	[2, 'g\\it commit -n -m x'],
+	[2, "'git' config core.hooksPath /dev/null"],
+	[2, 'git commit -m x 2>&1 -n'],
+	[2, 'gh pr merge 12 2>&1 --admin']
 ]);
 
 test('leak guard ignores commands that publish nothing', () => {
@@ -139,7 +158,7 @@ test('leak guard keeps quoted text that looks like a flag or a move', () => {
 
 test('leak guard accepts a body written in the same command, after reading it', () => {
 	const dir = repo();
-	const cmd = (text) => `cat > b.md <<'EOF'\n${text}\nEOF\ngh pr create --title x --body-file b.md`;
+	const cmd = (text: string) => `cat > b.md <<'EOF'\n${text}\nEOF\ngh pr create --title x --body-file b.md`;
 	assert.equal(leak(cmd('clean'), dir).code, 0);
 	assert.equal(leak(cmd(email), dir).code, 2);
 	assert.equal(leak('echo x > b.md && gh pr create --title x --body-file b.md', dir).code, 'unreadable');
@@ -160,6 +179,8 @@ test('leak guard still reads a publishing command it cannot take apart', () => {
 	assert.equal(leak("bash -c 'git push origin feature'", dir).code, 2);
 	assert.equal(leak('timeout 60 git push origin feature', dir).code, 2);
 	assert.equal(leak('gh --repo a/b pr create --title acme-secret --body x', dir).code, 2);
+	write(dir, { 'sub/b.md': 'clean' });
+	assert.equal(leak('timeout 60 git push origin feature', join(dir, 'sub')).code, 2, 'from a subfolder');
 	assert.equal(leak('git pu\\\nsh origin feature', dir).code, 2);
 });
 
@@ -184,12 +205,13 @@ test('push guard refuses settings that send a named branch elsewhere, and the de
 });
 
 test('both guards block on unreadable input', () => {
-	for (const hook of ['hooks/leak-guard.mjs', 'hooks/git-guard.mjs'])
+	for (const hook of ['hooks/leak-guard.ts', 'hooks/git-guard.ts'])
 		for (const input of ['not json', '{}', '{"tool_input":{}}']) assert.equal(node(ROOT, hook, [], { input }).code, 2, `${hook} ${input}`);
 });
 
 test('every registered hook exists and blocks when it fails', () => {
-	const { hooks } = JSON.parse(readFileSync(join(ROOT, 'hooks/hooks.json'), 'utf8'));
+	type Hook = { command: string; onFailure: string; args?: string[] };
+	const { hooks }: { hooks: { PreToolUse: { hooks: Hook[] }[] } } = JSON.parse(readFileSync(join(ROOT, 'hooks/hooks.json'), 'utf8'));
 	const all = hooks.PreToolUse.flatMap((h) => h.hooks);
 	assert.equal(all.length, 2);
 	for (const h of all) {

@@ -1,17 +1,17 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { calibrate, findPrivate, planted } from '../hooks/patterns.mjs';
-import { commit, node, repo, run, write } from './helpers.mjs';
+import { calibrate, findPrivate, planted } from '../hooks/patterns.ts';
+import { commit, node, repo, run, write } from './helpers.ts';
 
 const { email, 'home-path': homePath } = planted();
-const scan = (dir, ...args) => node(dir, 'scripts/scan.mjs', args);
+const scan = (dir: string, ...args: string[]) => node(dir, 'scripts/scan.ts', args);
 
 test('every pattern fires on its planted sample and stays silent on clean text', () => {
 	assert.equal(calibrate(), 6);
 });
 
 test('an accepted string is silent, another of the same kind is not', () => {
-	const address = email.split(' ').at(-1);
+	const address = email.split(' ').at(-1) ?? '';
 	assert.equal(findPrivate(email, { allowed: [address] }).length, 0);
 	assert.equal(findPrivate(`${email} x${address}`, { allowed: [address] }).length, 1);
 });
@@ -24,9 +24,9 @@ test('home paths are found behind a mount point too', () => {
 
 test('--require-terms refuses to vouch without a names list', () => {
 	const dir = repo();
-	assert.equal(node(dir, 'scripts/scan.mjs', ['--require-terms', '--tree']).code, 0);
-	assert.equal(node(dir, 'scripts/scan.mjs', ['--require-terms', '--tree'], { env: { PRIVATE_TERMS: '' } }).code, 2);
-	assert.equal(node(dir, 'scripts/scan.mjs', ['--tree'], { env: { PRIVATE_TERMS: '' } }).code, 0);
+	assert.equal(node(dir, 'scripts/scan.ts', ['--require-terms', '--tree']).code, 0);
+	assert.equal(node(dir, 'scripts/scan.ts', ['--require-terms', '--tree'], { env: { PRIVATE_TERMS: '' } }).code, 2);
+	assert.equal(node(dir, 'scripts/scan.ts', ['--tree'], { env: { PRIVATE_TERMS: '' } }).code, 0);
 });
 
 test('--tree reads tracked files and their names', () => {
@@ -61,7 +61,7 @@ test('--range finds a leak added then removed, a leak in a message, and a privat
 	assert.equal(scan(message, '--range', 'main..feature').code, 1);
 
 	const author = repo();
-	commit(author, { 'a.md': 'x\n' }, 'x', { GIT_AUTHOR_EMAIL: email.split(' ').at(-1) });
+	commit(author, { 'a.md': 'x\n' }, 'x', { GIT_AUTHOR_EMAIL: email.split(' ').at(-1) ?? '' });
 	assert.equal(scan(author, '--range', 'main..feature').code, 1);
 
 	const clean = repo();

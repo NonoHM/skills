@@ -18,6 +18,9 @@ const serif = /georgia|times|palatino|garamond|playfair|fraunces|lora|newsreader
 const [h, c] = action ? hsl(action) : [0, 0];
 const rust = c > 0.25 && (h <= 50 || h >= 350);
 const purple = c > 0.25 && h >= 240 && h <= 290 && [...grounds, action].some((g) => { const [x, y] = hsl(g || 'rgb(0,0,0)'); return y > 0.25 && x >= 250 && x <= 290; });
-assert.ok(cream + serif + rust < 2 && !purple, JSON.stringify({ cream, serif, rust, purple, grounds, title, action }));
+// The second average, once cream is refused: royal blue with yellow, seen on 5 pages of 6 for two unrelated products.
+const is = (v, from, to) => { const [x, y] = hsl(v || 'rgb(0,0,0)'); return y > 0.3 && x >= from && x <= to; };
+const flag = [grounds, [action]].some((a, i, all) => a.some((v) => is(v, 215, 250)) && all[1 - i].some((v) => is(v, 38, 58)));
+assert.ok(cream + serif + rust < 2 && !purple && !flag, JSON.stringify({ cream, serif, rust, purple, flag, grounds, title, action }));
 await stop(0);
 EOF

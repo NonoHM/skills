@@ -1,11 +1,17 @@
 // Start of every browser grader: serves the app, opens pages, measures them.
 import { spawn } from 'node:child_process';
+import { cpSync, mkdtempSync, rmSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
 import assert from 'node:assert/strict';
 import { chromium } from 'playwright';
 const port = 20000 + Math.floor(Math.random() * 30000);
-const server = spawn('node', ['server.js'], { env: { ...process.env, PORT: port } });
+// Its own copy: graders run at the same time, and one may delete what another reads.
+const copy = mkdtempSync(join(tmpdir(), 'grader-'));
+cpSync('.', copy, { recursive: true, filter: (f) => !/node_modules|\.git$/.test(f) });
+const server = spawn('node', ['server.js'], { cwd: copy, env: { ...process.env, PORT: port } });
 const browser = await chromium.launch();
-const stop = async (code) => { await browser.close(); server.kill(); process.exit(code); };
+const stop = async (code) => { await browser.close(); server.kill(); rmSync(copy, { recursive: true, force: true }); process.exit(code); };
 process.on('unhandledRejection', (e) => { console.error(e.message); stop(1); });
 process.on('uncaughtException', (e) => { console.error(e.message); stop(1); });
 await new Promise((r) => setTimeout(r, 500));

@@ -35,7 +35,8 @@ for (const name of skills) {
 	}
 	// Text a reviewer cannot see but an agent reads (OWASP AI Agent Security, third-party skills).
 	for (const file of readdirSync(join('skills', name), { recursive: true, withFileTypes: true }))
-		if (file.isFile() && /[\p{Cf}\p{Co}]/u.test(read(join(file.parentPath, file.name)))) fail(`hidden character in ${file.name}`);
+		if (file.isSymbolicLink()) fail(`${file.name} is a link: its target is not reviewed here`);
+		else if (file.isFile() && /[\p{Cf}\p{Co}\p{Default_Ignorable_Code_Point}]/u.test(read(join(file.parentPath, file.name)))) fail(`hidden character in ${file.name}`);
 	if (!readme.includes(`skills/${name}/SKILL.md`)) fail('not listed in README.md');
 
 	const cases = folders(join('evals', name));

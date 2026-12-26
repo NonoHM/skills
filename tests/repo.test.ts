@@ -96,7 +96,7 @@ if (!args.includes('stream-json')) console.log(/<text>\\n.*good/.test(input) ? '
 else console.log(JSON.stringify({ type: 'result', result: args.includes('--plugin-dir') ? 'good' : 'bad', total_cost_usd: 0, duration_ms: 1 }));
 `;
 const fakeRun = (args: string[], env: Record<string, string> = {}) => {
-	const llm = { 'evals/demo/case-0/graders/g.md': '---\ntype: llm\n---\n\nPASS if good.\n', 'evals/demo/case-1/graders/g.md': '---\ntype: regex\npattern: good\n---\n', 'evals/demo/case-2/graders/g.md': '---\ntype: command\n---\n\ntest -f done.txt\n' };
+	const llm = { 'evals/demo/case-0/graders/g.md': '---\ntype: llm\n---\n\nPASS if good.\n', 'evals/demo/case-1/graders/g.md': '---\ntype: regex\npattern: good\n---\n', 'evals/demo/case-2/graders/g.md': '---\ntype: command\n---\n\n. "$EVAL_CASE/../shared.sh"\ntest -f "$NAME"\n', 'evals/demo/shared.sh': 'NAME=done.txt\n' };
 	const dir = repo({ ...good('demo'), ...llm, 'bin/claude': FAKE });
 	run(dir, 'chmod', ['+x', 'bin/claude']);
 	return node(dir, 'scripts/eval.ts', args, { env: { PATH: `${dir}/bin:${process.env.PATH}`, ...env } });

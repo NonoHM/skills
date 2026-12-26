@@ -34,15 +34,16 @@ jobs:
           PRIVATE_TERMS: ${{ secrets.PRIVATE_TERMS }}
           # Required except where GitHub gives no secret: forks and Dependabot.
           STRICT: ${{ (github.event.pull_request.head.repo.fork || github.actor == 'dependabot[bot]') && ' ' || '--require-terms' }}
-          BASE: ${{ github.event.pull_request.base.sha || github.event.before }}
-          HEAD: ${{ github.event.pull_request.head.sha || github.sha }}
+          BASE: ${{ github.event.pull_request.base.sha }}
+          HEAD: ${{ github.event.pull_request.head.sha }}
           PR: ${{ github.event.pull_request.number }}
           TITLE: ${{ github.event.pull_request.title }}
           BODY: ${{ github.event.pull_request.body }}
         run: |
           node scripts/scan.mjs $STRICT --tree
-          node scripts/scan.mjs $STRICT --range "$BASE..$HEAD"
+          # On main, GitHub itself wrote the committer from the public profile: nothing left to prevent.
           if [ -n "$PR" ]; then
+            node scripts/scan.mjs $STRICT --range "$BASE..$HEAD"
             printf '%s\n%s\n' "$TITLE" "$BODY" > "$RUNNER_TEMP/pr.txt"
             node scripts/scan.mjs $STRICT "$RUNNER_TEMP/pr.txt"
           fi

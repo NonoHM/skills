@@ -32,6 +32,7 @@ table('push guard', 'block-push-main.sh', repo(), [
 	[2, 'git push --all origin'],
 	[2, 'git push origin main # then push'],
 	[2, 'git push \\\n  origin main'],
+	[2, 'git push origin ma\\\nin'],
 	[2, 'git push --forc origin feature'],
 	[2, 'git push --mirr origin feature']
 ]);
@@ -141,6 +142,23 @@ test('leak guard cannot read a commit that does not exist yet', () => {
 	assert.equal(leak('cd "$(git rev-parse --show-toplevel)" && git push -u origin feature', dir).code, 0);
 	run(dir, 'git', ['branch', 'acme-secret']);
 	assert.equal(leak('git push origin acme-secret', dir).code, 2);
+});
+
+test('leak guard still reads a publishing command it cannot take apart', () => {
+	const dir = repo();
+	commit(dir, { 'a.md': `${email}\n` }, 'x');
+	assert.equal(leak("bash -c 'git push origin feature'", dir).code, 2);
+	assert.equal(leak('timeout 60 git push origin feature', dir).code, 2);
+	assert.equal(leak('gh --repo a/b pr create --title acme-secret --body x', dir).code, 2);
+	assert.equal(leak('git pu\\\nsh origin feature', dir).code, 2);
+});
+
+test('leak guard excludes only what the destination already has', () => {
+	const dir = repo();
+	commit(dir, { 'a.md': `${email}\n` }, 'x');
+	run(dir, 'git', ['update-ref', 'refs/remotes/private/feature', 'HEAD']);
+	assert.equal(leak('git push private feature', dir).code, 0);
+	assert.equal(leak('git push public feature', dir).code, 2);
 });
 
 test('leak guard blocks on unreadable input', () => {

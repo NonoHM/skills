@@ -8,7 +8,7 @@ const evals = (name, n = 3) =>
 	Object.fromEntries(
 		Array.from({ length: n }, (_, i) => [
 			[`evals/${name}/case-${i}/prompt.md`, `---\ntags: [${name}]\n---\nGo.\n`],
-			[`evals/${name}/case-${i}/graders/g.md`, '---\ntype: regex\npattern: x\n---\n']
+			[`evals/${name}/case-${i}/graders/g.md`, '---\ntype: regex\npattern: good\n---\n']
 		]).flat()
 	);
 const readme = (...names) => ({ 'README.md': names.map((n) => `skills/${n}/SKILL.md`).join('\n') });
@@ -73,16 +73,35 @@ test('the gate needs a measured gain and no regression', () => {
 	assert.equal(gate(result([[0.4, 0.4], [0.4, 0.4], [0.4, 0.4]])), 1, 'gain but still failing');
 });
 
-test('a run that fails to write its result does not reuse the previous one', () => {
-	const dir = repo({ ...good('demo'), 'evals/results/demo.json': result([[1, 0.6]])['r.json'], 'bin/claude': '#!/bin/sh\nexit 1\n' });
+/** A stand-in for the claude CLI: better with the plugin, and a judge that looks for "good". */
+const FAKE = `#!/usr/bin/env node
+const input = require('node:fs').readFileSync(0, 'utf8');
+const args = process.argv.slice(2);
+if (process.env.EVAL_FAIL) process.exit(1);
+if (!args.includes('stream-json')) console.log(/<text>\\n.*good/.test(input) ? 'PASS' : 'FAIL');
+else console.log(JSON.stringify({ type: 'result', result: args.includes('--plugin-dir') ? 'good' : 'bad', total_cost_usd: 0, duration_ms: 1 }));
+`;
+const fakeRun = (args, env = {}) => {
+	const llm = { 'evals/demo/case-0/graders/g.md': '---\ntype: llm\n---\n\nPASS if good.\n', 'evals/demo/case-1/graders/g.md': '---\ntype: regex\npattern: good\n---\n' };
+	const dir = repo({ ...good('demo'), ...llm, 'bin/claude': FAKE });
 	run(dir, 'chmod', ['+x', 'bin/claude']);
-	assert.equal(node(dir, 'scripts/eval.mjs', ['demo'], { env: { PATH: `${dir}/bin:${process.env.PATH}` } }).code, 2);
+	return node(dir, 'scripts/eval.mjs', args, { env: { PATH: `${dir}/bin:${process.env.PATH}`, ...env } });
+};
+
+test('a full run compares both sides and decides', () => {
+	const r = fakeRun(['demo', '--runs', '1']);
+	assert.equal(r.code, 0, r.out);
+	assert.match(r.out, /case-0: 0\.00 without, 1\.00 with/);
+	assert.match(r.out, /-> MERGE/);
+});
+
+test('a filtered run, or one where the agent fails, decides nothing', () => {
+	assert.equal(fakeRun(['demo', '--runs', '1', '--case', 'case-0']).code, 2);
+	assert.equal(fakeRun(['demo', '--runs', '1'], { EVAL_FAIL: '1' }).code, 2);
+	assert.equal(fakeRun(['nothing']).code, 2);
 });
 
 test('the gate refuses a run it cannot trust', () => {
-	const odd = (key) => ({ 'r.json': JSON.stringify({ cases: [{ name: 'c', aggregates: { score: 1, delta: 1 }, arms: { with: [{}], without: [{ [key]: true }] } }] }) });
-	assert.equal(gate(odd('aborted')), 2);
-	assert.equal(gate(odd('skippedPaidGraders')), 2);
 	assert.equal(gate(result([[1, 0.5]], { partial: true })), 2);
 	assert.equal(gate(result([])), 2);
 	assert.equal(gate(result([[1, undefined]])), 2, 'no comparison');

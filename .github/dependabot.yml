@@ -8,3 +8,5 @@ updates:
     directory: /
     schedule: { interval: monthly }
     cooldown: { default-days: 7 }
+    # The types follow the oldest Node the hooks support, not the newest one.
+    ignore: [{ dependency-name: '@types/node', update-types: ['version-update:semver-major'] }]

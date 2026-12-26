@@ -54,15 +54,28 @@ For a sensitive change, or one too large to hold in one read, also give the diff
 
 Fix what falls. If the claim still does not hold, narrow the claim, in the title and in the code comments too.
 
-## 5. Run the checks
+## 5. Use it
+
+When the change touches something a person sees or types (a screen, a command, a README), do the whole task yourself, as someone who knows only their goal: real clicks and keys, on a phone and a desktop width, with an empty form, a wrong value and a very long list. Green tests do not replace this. Where you get stuck or see nothing happen, there is a defect. Use the `ui-design` skill too when it is installed.
+
+## 6. Run the checks
 
 Run the project's own checks (README, package scripts, CI file) after the last edit. An edit after a green run means running again. A check that was refused or could not start was not run.
 
-## 6. Write the text
+## 7. Write the text
 
 - **What changes**: the result for the user, then the main choices.
-- **Checked**: each command that ran, and its result.
+- **Checked**: each command that ran, and its result; for a screen, what was tried and at which width.
 - **Not checked**: each check that did not run, and why. Never leave this out.
 - **Limits**: what the change does not cover, and the defects seen and left.
 
 Commit the fixes. Merge only if the owner allows it, when every required check is green on the exact commit you reviewed, and never by going around a protection.
+
+## 8. Keep the lesson
+
+Only when the owner corrected you, or when a mistake had already reached them, the default branch or a user: write one rule that prevents it, before the last commit. A defect you found and fixed during this review is not a lesson: it goes in the pull request text, and no rule file changes.
+
+- **Where**: the place the project already uses for lessons. None: `AGENTS.md`, or the instruction file the project has.
+- **What**: one or two lines, the rule and its reason. No story, no date, no name, no blame.
+- **Already written and broken again**: words did not work. Add a test, a lint rule or a hook that fails next time.
+- **True in any project**: tell the owner in one line that it could become an eval in the skill it concerns.

@@ -1,0 +1,7 @@
+#!/bin/sh
+set -e
+root=$(git rev-parse --show-toplevel)
+cd "$root"
+node scripts/check.mjs
+node scripts/scan.mjs --tree
+node scripts/scan.mjs --range HEAD --not --remotes

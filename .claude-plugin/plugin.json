@@ -1,0 +1,8 @@
+{
+  "name": "method",
+  "version": "0.1.0",
+  "description": "A working method for coding agents: skills measured against no skill, plus hooks that block a push to main, a hook bypass and a private reference.",
+  "author": { "name": "NonoHM" },
+  "license": "Apache-2.0",
+  "repository": "https://github.com/NonoHM/skills"
+}

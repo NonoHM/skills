@@ -8,27 +8,38 @@ import { basename, resolve } from 'node:path';
 import { git, published } from './git-text.mjs';
 import { findPrivate, loadAllowed, loadTerms, redact } from './patterns.mjs';
 
+/** @param {string} why @returns {never} */
 const block = (why) => {
 	console.error(`leak-guard: BLOCKED. ${why}`);
 	process.exit(2);
 };
 
-/** Simple commands of a shell line, as words without redirections, the heredoc bodies and the files
- * written. "\u0001" marks an expansion. */
+/**
+ * Simple commands of a shell line, as words without redirections, the heredoc bodies and the files
+ * written. "\u0001" marks an expansion.
+ * @param {string} source
+ */
 function parse(source) {
+	/** @type {string[]} */
 	const bodies = [];
-	const keep = (body) => bodies.push(body) && '';
+	/** @param {string} body */
+	const keep = (body) => {
+		bodies.push(body);
+		return '';
+	};
 	const text = source
 		.replace(/\\\n/g, '')
 		.replace(/\$\(\s*cat\s+<<-?\s*(['"]?)(\w+)\1\n([\s\S]*?)\n?[ \t]*\2\s*\)/g, (_, q, tag, body) => keep(body))
 		.replace(/<<-?\s*(['"]?)(\w+)\1([^\n]*)\n([\s\S]*?)\n?[ \t]*\2(?=\n|$)/g, (_, q, tag, rest, body) => rest + keep(body));
+	/** @type {string[][]} */
 	const commands = [[]];
+	/** @type {string | null} */
 	let word = null;
 	let quote = '';
 	for (let i = 0; i < text.length; i++) {
 		const c = text[i];
 		if (quote === "'" ? c === "'" : quote && c === quote) quote = '';
-		else if (quote === "'") word += c;
+		else if (quote === "'") word = (word ?? '') + c;
 		else if (c === '\\') word = (word ?? '') + (text[++i] ?? '');
 		else if (!quote && (c === '"' || c === "'")) (quote = c), (word ??= '');
 		else if (c === '`' || (c === '$' && /[A-Za-z_({]/.test(text[i + 1] ?? ''))) word = (word ?? '') + '\u0001' + c;
@@ -36,13 +47,14 @@ function parse(source) {
 			if (!quote && c === '#' && word === null) while (i + 1 < text.length && text[i + 1] !== '\n') i++;
 			else word = (word ?? '') + c;
 		} else {
-			if (word !== null) commands.at(-1).push(word);
+			if (word !== null) commands.at(-1)?.push(word);
 			word = null;
 			// "2>&1" and "&>" are redirections, not the end of a command.
 			if (/[\n;|(){}]/.test(c) || (c === '&' && text[i - 1] !== '>' && text[i + 1] !== '>')) commands.push([]);
 		}
 	}
-	if (word !== null) commands.at(-1).push(word);
+	if (word !== null) commands.at(-1)?.push(word);
+	/** @type {string[]} */
 	const written = [];
 	const plain = commands.map((words) =>
 		words.filter((w, i) => {
@@ -54,9 +66,10 @@ function parse(source) {
 	return { commands: plain.filter((w) => w.length), bodies, written };
 }
 
+/** @param {string} dir @param {string} word */
 const path = (dir, word) => resolve(dir, word.replace(/^~(?=\/|$)/, homedir()));
 
-/** The revisions named by the words after `git push`. */
+/** The revisions named by the words after `git push`. @param {string[]} words @param {string} dir */
 function pushed(words, dir) {
 	const targets = [];
 	let everything = false;
@@ -78,13 +91,19 @@ const TEXT = /^(--(body|title|notes|description|message|subject)|-[btndm])$/;
 const FILE = /^(--(body-file|notes-file|input)|-F)$/;
 const WHERE = /^(-R|--repo|--template|-T|--hostname|--jq|-q)$/;
 
-/** What a `gh` write publishes: its words, minus those that only say where, and the files it reads. */
+/**
+ * What a `gh` write publishes: its words, minus those that only say where, and the files it reads.
+ * @param {string[]} words @param {string} dir @param {{ bodies: string[], written: string[] }} shell
+ */
 function posted(words, dir, { bodies, written }) {
+	/** @type {[string, string][]} */
 	const texts = [];
+	/** @param {string} value */
 	const readable = (value) => {
 		if (value.includes('\u0001')) throw new Error('the text holds a shell expansion. Write the text to a file and pass --body-file <file>');
 		return value;
 	};
+	/** @param {string} name */
 	const file = (name) => {
 		// Written by the same command from a heredoc: that text is already read.
 		if (name !== '-' && written.includes(name) && bodies.length) return;
@@ -119,6 +138,7 @@ try {
 	for (let words of commands) {
 		while (/^(\w+=.*|env|sudo|command|time|then|do|if|!)$/s.test(words[0] ?? '')) words = words.slice(1);
 		const [program, ...args] = words;
+		/** @type {[string, string][]} */
 		let texts = [];
 		let here = dir;
 		if (program === 'cd') {
@@ -136,7 +156,7 @@ try {
 			if (args[i] === 'push' && commits) throw new Error('the commit does not exist yet. Commit first, then push in a separate command');
 			if (args[i] === 'push') texts = [['the command', args.slice(i + 1).join(' ')], ['the commits to push', published(pushed(args.slice(i + 1), here), here)]];
 		} else if (program === 'gh' && (args[0] === 'api' || /^(create|new|edit|comment|review|merge|close|upload)$/.test(args[1])))
-			texts = [...posted(words, dir, shell), ...shell.bodies.map((b) => ['the command', b])];
+			texts = [...posted(words, dir, shell), ...shell.bodies.map((b) => /** @type {[string, string]} */ (['the command', b]))];
 		if (!texts.length) continue;
 		read = true;
 		const options = { terms: loadTerms(here), allowed: loadAllowed(here) };
@@ -155,5 +175,5 @@ try {
 				'Remove it, or ask the user to accept the exact string in .leak-allow.'
 		);
 } catch (e) {
-	block(`Could not check what this would publish: ${e.message}`);
+	block(`Could not check what this would publish: ${e instanceof Error ? e.message : e}`);
 }

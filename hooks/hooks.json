@@ -4,9 +4,8 @@
       {
         "matcher": "Bash",
         "hooks": [
-          { "type": "command", "command": "bash", "args": ["${CLAUDE_PLUGIN_ROOT}/hooks/block-push-main.sh"], "timeout": 10, "onFailure": "block" },
-          { "type": "command", "command": "bash", "args": ["${CLAUDE_PLUGIN_ROOT}/hooks/block-hook-bypass.sh"], "timeout": 10, "onFailure": "block" },
-          { "type": "command", "command": "node", "args": ["${CLAUDE_PLUGIN_ROOT}/hooks/leak-guard.mjs"], "timeout": 20, "onFailure": "block" }
+          { "type": "command", "command": "node \"${CLAUDE_PLUGIN_ROOT}/hooks/git-guard.mjs\"", "timeout": 10, "onFailure": "block" },
+          { "type": "command", "command": "node \"${CLAUDE_PLUGIN_ROOT}/hooks/leak-guard.mjs\"", "timeout": 20, "onFailure": "block" }
         ]
       }
     ]

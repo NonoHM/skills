@@ -28,7 +28,11 @@ const die = (why) => {
 	process.exit(2);
 };
 
-/** Run a program to its end. `timeout` in seconds. */
+/**
+ * Run a program to its end. `timeout` in seconds.
+ * @param {string} cmd @param {string[]} args
+ * @param {{ cwd?: string, input?: string, timeout?: number }} [options]
+ */
 function call(cmd, args, { cwd, input = '', timeout = 300 } = {}) {
 	return new Promise((done) => {
 		const child = spawn(cmd, args, { cwd, timeout: timeout * 1000, killSignal: 'SIGKILL' });
@@ -43,7 +47,7 @@ function call(cmd, args, { cwd, input = '', timeout = 300 } = {}) {
 	});
 }
 
-/** Front matter with one `key: value` per line, and the text after it. */
+/** @param {string} file @returns {Record<string, string>} Front matter with one `key: value` per line, and the text after it. */
 function parse(file) {
 	const [, front, body] = /^---\n([\s\S]*?)\n---\n?([\s\S]*)$/.exec(readFileSync(file, 'utf8')) ?? die(`${file} has no front matter`);
 	const value = (v) => v.replace(/^(['"])(.*)\1$/, '$2');
@@ -113,6 +117,7 @@ async function run(skill) {
 	const model = flag('--model', 'claude-sonnet-5-6');
 	const names = readdirSync(root).filter((n) => n.includes(flag('--case', '')));
 	const arms = argv.includes('--red') ? ['without'] : ['with', 'without'];
+	/** @type {{ name: string, arm: string, result?: any }[]} */
 	const jobs = names.flatMap((name) => arms.flatMap((arm) => Array.from({ length: Number(flag('--runs', 3)) }, () => ({ name, arm }))));
 	const queue = [...jobs];
 	await Promise.all(

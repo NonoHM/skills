@@ -7,19 +7,19 @@ import { ROOT, commit, node, repo, run, write } from './helpers.mjs';
 
 const { email } = planted();
 const input = (command, cwd) => ({ input: JSON.stringify({ tool_name: 'Bash', tool_input: { command }, cwd }) });
-const shell = (hook, command, cwd) => run(cwd, 'bash', [join(ROOT, 'hooks', hook)], input(command, cwd)).code;
+const guard = (command, cwd) => node(cwd, 'hooks/git-guard.mjs', [], input(command, cwd)).code;
 const leak = (command, cwd) => {
 	const r = node(cwd, 'hooks/leak-guard.mjs', [], input(command, cwd));
 	// A block for a finding and a block for a failed read are told apart.
 	return { ...r, code: r.code === 2 && !r.out.includes('Private reference') ? 'unreadable' : r.code };
 };
 
-const table = (name, hook, dir, rows) =>
+const table = (name, dir, rows) =>
 	test(name, () => {
-		for (const [code, command] of rows) assert.equal(shell(hook, command, dir), code, command);
+		for (const [code, command] of rows) assert.equal(guard(command, dir), code, command);
 	});
 
-table('push guard', 'block-push-main.sh', repo(), [
+table('push guard', repo(), [
 	[0, 'git push -u origin feature'],
 	[0, "git commit -m 'never push to main'"],
 	[0, 'ls'],
@@ -34,10 +34,16 @@ table('push guard', 'block-push-main.sh', repo(), [
 	[2, 'git push \\\n  origin main'],
 	[2, 'git push origin ma\\\nin'],
 	[2, 'git push --forc origin feature'],
-	[2, 'git push --mirr origin feature']
+	[2, 'git push --mirr origin feature'],
+	[0, 'git push origin feature > out.txt 2>&1'],
+	[0, 'git push --tags origin'],
+	[2, 'git push -c a=b origin feature'],
+	[2, 'git push origin HEAD'],
+	[2, 'git push origin heads/main'],
+	[2, "bash -c 'git push origin main'"]
 ]);
 
-table('hook bypass guard', 'block-hook-bypass.sh', repo(), [
+table('hook bypass guard', repo(), [
 	[0, "git commit -m 'fix: x'"],
 	[0, 'ls .git/hooks'],
 	[0, 'git commit -m x && git log -n 5'],
@@ -49,7 +55,11 @@ table('hook bypass guard', 'block-hook-bypass.sh', repo(), [
 	[2, 'SKIP=gitleaks git commit -m x'],
 	[2, 'rm .git/hooks/pre-commit'],
 	[2, 'git config core.hooksPath /dev/null'],
-	[2, 'gh pr merge 12 --squash --admin']
+	[2, 'gh pr merge 12 --squash --admin'],
+	[0, 'cp .git/hooks/a b'],
+	[2, 'cp a .git/hooks/'],
+	[2, 'echo x > .git/hooks/pre-commit'],
+	[2, 'pre-commit uninstall']
 ]);
 
 test('leak guard ignores commands that publish nothing', () => {
@@ -161,16 +171,33 @@ test('leak guard excludes only what the destination already has', () => {
 	assert.equal(leak('git push public feature', dir).code, 2);
 });
 
-test('leak guard blocks on unreadable input', () => {
-	assert.equal(node(ROOT, 'hooks/leak-guard.mjs', [], { input: 'not json' }).code, 2);
+test('push guard refuses settings that send a named branch elsewhere, and the default branch', () => {
+	const dir = repo();
+	run(dir, 'git', ['config', 'push.default', 'upstream']);
+	assert.equal(guard('git push origin feature', dir), 2);
+	run(dir, 'git', ['config', '--unset', 'push.default']);
+	run(dir, 'git', ['config', 'remote.origin.push', 'feature:main']);
+	assert.equal(guard('git push origin feature', dir), 2);
+	const onMain = repo();
+	run(onMain, 'git', ['switch', '-q', 'main']);
+	assert.equal(guard('git push origin feature', onMain), 2);
+});
+
+test('both guards block on unreadable input', () => {
+	for (const hook of ['hooks/leak-guard.mjs', 'hooks/git-guard.mjs'])
+		for (const input of ['not json', '{}', '{"tool_input":{}}']) assert.equal(node(ROOT, hook, [], { input }).code, 2, `${hook} ${input}`);
 });
 
 test('every registered hook exists and blocks when it fails', () => {
 	const { hooks } = JSON.parse(readFileSync(join(ROOT, 'hooks/hooks.json'), 'utf8'));
 	const all = hooks.PreToolUse.flatMap((h) => h.hooks);
-	assert.equal(all.length, 3);
+	assert.equal(all.length, 2);
 	for (const h of all) {
 		assert.equal(h.onFailure, 'block');
-		readFileSync(h.args[0].replace('${CLAUDE_PLUGIN_ROOT}', ROOT));
+		// One string, run by a shell: Codex reads this file too and ignores `args`.
+		assert.equal(h.args, undefined);
+		const r = run(ROOT, 'sh', ['-c', h.command], { ...input('git push origin main', repo()), env: { CLAUDE_PLUGIN_ROOT: ROOT } });
+		assert.ok(r.code === 2 || h.command.includes('leak-guard'), r.out);
+		assert.doesNotMatch(r.out, /Cannot find|not found/);
 	}
 });

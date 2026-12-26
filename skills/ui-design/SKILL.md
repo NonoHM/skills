@@ -12,7 +12,7 @@ The project's own `DESIGN.md` and shared components win over this file. For craf
 - **Who, where, what for.** Name the person, their device, and the one thing they come to do. That thing is the only primary button, and it is visible on the first screen of a phone.
 - **Where else.** Search the whole project for the same pattern. A fault in one place is a fault in every copy: move the pattern into one shared component, and use it on every page that had a copy. Say which pages changed.
 - **What exists.** A shared component first, then the component library of the project, then a new shared component. Never pasted markup.
-- **Who does it well.** For a new kind of screen, look at two real products or a bank from references.md, and name the rule you take from each. A mood ("modern", "clean") is not a reference.
+- **Who does it well.** For a new kind of screen, open two real products in the browser, read their sizes, spaces and colours, and name the rule you take from each. A mood ("modern", "clean") is not a reference.
 
 ## 2. While building
 
@@ -23,12 +23,21 @@ The project's own `DESIGN.md` and shared components win over this file. For craf
 - Keep on screen what everyone needs before acting: the format of a field, the price, what cannot be undone.
 - Space before lines, lines before boxes, boxes before shadows. Colour carries a meaning, and never alone: add a word or a shape.
 
+**Compose.** These numbers hold unless `DESIGN.md` has its own.
+
+- **Flat.** A section is a title, space, and rows on one left edge, with a hairline between rows if needed. No border, panel or shadow around a section. One frame per page at most, for a thing that really is apart: a terminal, a picture of the product.
+- **Few sizes.** Five at most on a page, in two or three weights: title, section, text, small, and one key figure.
+- **A title that leads.** On a public page: 48 to 72 px on a desktop and 32 to 48 on a phone, line height 1 to 1.15, letter spacing -0.02 to -0.04em. In an app: 24 to 32 px.
+- **Two tones of text**, main and quiet, and one accent, kept for the main action.
+- **Steps of 4 px.** 4 to 8 inside a group, 16 between groups, 32 to 64 between sections. More space around a thing than inside it.
+- **One edge.** Figures of a list end on the same line, labels start on the same line. Text never touches a frame.
+
 **Say what happens.**
 
 - Each view has its empty, loading, failed, very long and offline version. A failure says what to do next.
 - An error stays beside its cause, and what was typed stays too. A message that passes is for what just happened; a state that lasts gets a line that stays.
 - A button names its action, tells when it works, does not change size, and acts once.
-- What destroys asks first and names what will be lost, or can be undone. It is never the primary button.
+- What destroys asks first and names what will be lost, or can be undone. It is never the primary button. Check this on every button of the page that deletes, removes or closes, even when the request is only about looks: press it once, and nothing may be gone.
 
 **Move little.** 120 to 200 ms, on `transform` and `opacity`, from where the thing comes. It can be interrupted, and it stops for people who ask for reduced motion. No motion on what is used a hundred times a day.
 

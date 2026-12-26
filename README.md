@@ -9,9 +9,9 @@ Generic skills for coding agents. Each one is here because it measurably beats t
 | [start-session](skills/start-session/SKILL.md) | Finds the real state of the repository before work starts, so nothing is redone or built on old code | 0.50 | 0.96 |
 | [cite-source](skills/cite-source/SKILL.md) | Cites a standard, product, paper or number from its source, and writes in the document what was not checked | 0.56 | 0.89 |
 | [ship-pr](skills/ship-pr/SKILL.md) | Takes a finished change to a pull request that is ready to merge: defects fixed, security tried as an attacker, claims proven, checks reported as they ran | 0.47 | 1.00 |
-| [ui-design](skills/ui-design/SKILL.md) | Designs or changes a screen so that it is calm, usable and consistent, then looks at it in a real browser. Points to impeccable and other companions | 0.80 | 0.99 |
+| [ui-design](skills/ui-design/SKILL.md) | Designs or changes a screen so that it is calm, usable and consistent, then looks at it in a real browser. Points to impeccable and other companions | 0.77 | 0.99 |
 
-Scores are the mean of the skill's evals, three runs per side, on Claude Sonnet 5.6. Other models will differ. For `ui-design` the gain comes from three cases out of six: on the three others the agent already scores 1.00 alone.
+Scores are the mean of the skill's evals, three runs per side, on Claude Sonnet 5.6. Other models will differ. For `ui-design` the gain comes from six cases out of nine: on the three others the agent already scores 1.00 alone.
 
 ## Install
 

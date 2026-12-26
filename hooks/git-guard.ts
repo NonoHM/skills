@@ -7,6 +7,7 @@
 import { spawnSync } from 'node:child_process';
 import { readFileSync } from 'node:fs';
 import { basename } from 'node:path';
+import { parse } from './shell.ts';
 
 const block = (why: string): never => {
 	console.error(`git-guard: BLOCKED. ${why}`);
@@ -25,11 +26,9 @@ const segments = (command: string) =>
 		.map((s) => s.replace(/["'\\]/g, '').replace(/\/(\.?\/)+/g, '/').trim())
 		.filter(Boolean);
 
-const WORD = `(?:"[^"]*"|'[^']*'|\\\\.|[^\\s"'\\\\])+`;
-const GLOBAL_OPTIONS = new RegExp(`(?<![\\w-])git(?:\\s+-${WORD}(?:\\s+(?!-)${WORD})?)+`, 'g');
-/** The same line with the quoted values of git's global options made one word: git -C "my dir" push. */
-const joined = (command: string) =>
-	command.replace(GLOBAL_OPTIONS, (options) => options.replace(/(["'])(.*?)\1|\\(.)/gs, (_, quote, value, char) => (value ?? char).replace(/[^\w./=:@+-]/g, '_')));
+/** The same commands read as the shell does, a quoted word staying one word. Quoted commands are read in turn. */
+const asWords = (command: string): string[] =>
+	parse(command).commands.flatMap((words) => [words.map((w) => w.replace(/\s/g, '_')).join(' '), ...words.filter((w) => /\s/.test(w)).flatMap(asWords)]);
 
 const git = (dir: string, ...args: string[]) => spawnSync('git', ['-C', dir, ...args], { encoding: 'utf8' }).stdout?.trim() ?? '';
 
@@ -108,8 +107,8 @@ try {
 	const { tool_input, cwd } = JSON.parse(readFileSync(0, 'utf8'));
 	if (typeof tool_input.command !== 'string') throw new Error('no command');
 	const dir = cwd ?? process.env.CLAUDE_PROJECT_DIR ?? '.';
-	// Both readings, so that joining words can only add a refusal.
-	const parts = [...segments(tool_input.command), ...segments(joined(tool_input.command))];
+	// Both readings, so that the second can only add a refusal.
+	const parts = [...segments(tool_input.command), ...asWords(tool_input.command)];
 	const callsGit = parts.some((s) => /(^|[^\w-])git(\s|$)/.test(s));
 	for (const s of parts) {
 		const why = refusedBypass(s) ?? (callsGit ? refusedGitBypass(s) : undefined);

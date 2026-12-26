@@ -27,9 +27,16 @@ for (const [why, files] of Object.entries({
 	'link out of the skill': { 'skills/demo/SKILL.md': skill('demo', undefined, '[a](../../README.md)\n') },
 	'hidden character': { 'skills/demo/SKILL.md': skill('demo', undefined, 'Do x.\u200b\n') },
 	'hidden character in a second file': { 'skills/demo/more/a.md': 'Do \u{e0041}x.\n' },
+	'hidden filler': { 'skills/demo/SKILL.md': skill('demo', undefined, 'Do \u3164x\ufe01.\n') },
 	'missing from the README': { 'README.md': 'none' }
 }))
 	test(`refused: ${why}`, () => assert.equal(check({ ...good('demo'), ...files }).code, 1));
+
+test('refused: a link inside a skill', () => {
+	const dir = repo(good('demo'));
+	run(dir, 'ln', ['-s', '../../README.md', 'skills/demo/more.md']);
+	assert.equal(node(dir, 'scripts/check.ts', []).code, 1);
+});
 
 test('refused: a name Claude Code reserves', () => {
 	const r = check(good('ship'));

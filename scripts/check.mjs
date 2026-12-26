@@ -21,7 +21,7 @@ for (const name of skills) {
 	let description = '';
 	try {
 		// Quoted, because an unquoted ": " or " #" breaks or cuts the YAML value.
-		description = JSON.parse(/^description: (".*")$/m.exec(front)?.[1]);
+		description = JSON.parse(/^description: (".*")$/m.exec(front)?.[1] ?? '');
 	} catch {
 		fail('description must be one double-quoted line');
 	}

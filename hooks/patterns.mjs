@@ -55,7 +55,7 @@ const IBAN_LENGTHS = Object.fromEntries(
 		.map((e) => [e.slice(0, 2), Number(e.slice(2))])
 );
 
-/** The IBAN a candidate starts with, or null: right length for its country and mod-97 check. */
+/** The IBAN a candidate starts with, or null: right length for its country and mod-97 check. @param {string} candidate */
 function validIban(candidate) {
 	const s = candidate.replace(/ /g, '');
 	const length = IBAN_LENGTHS[s.slice(0, 2)];
@@ -67,6 +67,7 @@ function validIban(candidate) {
 	return r === 1 ? iban : null;
 }
 
+/** @type {Record<string, (match: string) => boolean>} */
 const COUNTS = {
 	email: (m) => {
 		const a = m.toLowerCase();
@@ -81,7 +82,7 @@ const COUNTS = {
 	},
 	'external-image': (m) => {
 		try {
-			const host = new URL(/https?:\/\/[^)\s>"']+/i.exec(m)[0]).host.toLowerCase();
+			const host = new URL(/https?:\/\/[^)\s>"']+/i.exec(m)?.[0] ?? '').host.toLowerCase();
 			return !IMAGE_HOSTS.some((h) => (h.startsWith('.') ? host.endsWith(h) : host === h));
 		} catch {
 			return true;
@@ -89,11 +90,12 @@ const COUNTS = {
 	}
 };
 
-/** Undo the encodings a reference hides behind. Never adds or removes a line break. */
+/** Undo the encodings a reference hides behind. Never adds or removes a line break. @param {string} text */
 function decoded(text) {
 	let out = text;
 	for (let pass = 0; pass < 3; pass++) {
 		const before = out;
+		/** @param {number} n */
 		const char = (n) => (n === 10 || n === 13 || n > 0x10ffff ? ' ' : String.fromCodePoint(n));
 		out = out
 			.replace(/\0/g, '')
@@ -107,6 +109,7 @@ function decoded(text) {
 	return out;
 }
 
+/** @param {string} text */
 const lines = (text) =>
 	text
 		.split('\n')
@@ -134,14 +137,21 @@ export function loadAllowed(cwd = process.cwd()) {
 }
 export const NO_TERMS = 'WARNING: no .private-terms file, so names and codenames were NOT checked.';
 
-/** @returns {{ kind: string, line: number, match: string }[]} */
+/**
+ * @typedef {{ kind: string, line: number, match: string }} Finding
+ * @param {string} text
+ * @param {{ terms?: string[] | null, allowed?: string[] }} options
+ * @returns {Finding[]}
+ */
 export function findPrivate(text, { terms, allowed = [] } = {}) {
 	const found = new Map();
 	for (const copy of new Set([text, decoded(text)])) {
+		/** @param {number} i */
 		const at = (i) => copy.slice(0, i).split('\n').length;
+		/** @param {string} kind @param {RegExpMatchArray} m */
 		const keep = (kind, m) => {
 			if (allowed.includes(m[0])) return;
-			const line = at(m.index);
+			const line = at(m.index ?? 0);
 			found.set(`${kind}:${line}:${m[0]}`, { kind, line, match: m[0] });
 		};
 		for (const [kind, pattern] of Object.entries(PATTERNS)) {
@@ -155,7 +165,7 @@ export function findPrivate(text, { terms, allowed = [] } = {}) {
 	return [...found.values()];
 }
 
-/** Safe to print in a public log or a model's context. */
+/** Safe to print in a public log or a model's context. @param {Finding} finding */
 export const redact = ({ kind, line, match }) => `${kind} at line ${line}: ${match.slice(0, 3)}... (${match.length} chars)`;
 
 /** One planted positive per kind, assembled here so this source stays clean. */

@@ -15,27 +15,33 @@ Scores are the mean of the skill's evals, three runs per side, on Claude Sonnet 
 
 Choose one way. Installing both gives you every skill twice.
 
-**Skills only**, for Claude Code, Codex, Cursor and [other agents](https://github.com/vercel-labs/skills):
+**Skills only**, for Claude Code, Codex, OpenCode, Cursor and [other agents](https://github.com/vercel-labs/skills):
 
 ```bash
 npx skills add NonoHM/skills
 ```
 
-**Skills and hooks**, as a Claude Code plugin (Claude Code 2.1.295 or later, with `bash`, `jq` and `node`):
+**Skills and hooks**, as a Claude Code plugin (Claude Code 2.1.295 or later, with `node` and `git`):
 
 ```bash
 claude plugin marketplace add NonoHM/skills
 claude plugin install method@nonohm-skills
 ```
 
+Or as a Codex plugin. Codex runs a new hook only after you trust it in `/hooks`:
+
+```bash
+codex plugin marketplace add NonoHM/skills
+codex plugin add method@nonohm-skills
+```
+
 ## Hooks
 
-The plugin checks each shell command before it runs. If a check cannot run, the command is blocked.
+The plugin checks each shell command before it runs. If a check cannot run, Claude Code blocks the command. Other agents can use the git hooks in `.githooks/`, which need no plugin.
 
 | Hook | Blocks |
 | :- | :- |
-| `block-push-main` | a push to the default branch, a forced push, and a push that does not name its branch |
-| `block-hook-bypass` | `--no-verify` and other ways around git hooks, and admin merges |
+| `git-guard` | a push to the default branch, a forced push, a push that does not name its branch, `--no-verify` and other ways around git hooks, and admin merges |
 | `leak-guard` | a push or a GitHub write that contains a private link, home path, email, IBAN, outside image or private name |
 
 List your private names in `.private-terms`, one per line, and add that file to `.gitignore`. List exact strings you accept to publish in `.leak-allow`.
@@ -59,6 +65,7 @@ A lesson from another project follows the same path: a real mistake becomes a fa
 
 ```bash
 git config core.hooksPath .githooks
+npm ci --ignore-scripts && npm run types
 node --test 'tests/*.test.mjs'
 scripts/install-test.sh
 ```

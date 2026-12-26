@@ -2,14 +2,14 @@
 // PreToolUse hook on Bash: refuses a push or a GitHub write that would publish a private reference.
 // Exit 2 blocks. It reads the command shapes an agent normally writes, not every shell program: a
 // script or an alias that publishes by itself is not seen, so keep the same scan in CI.
+import { spawnSync } from 'node:child_process';
 import { existsSync, readFileSync } from 'node:fs';
 import { homedir } from 'node:os';
 import { basename, resolve } from 'node:path';
-import { git, published } from './git-text.mjs';
-import { findPrivate, loadAllowed, loadTerms, redact } from './patterns.mjs';
+import { git, published } from './git-text.ts';
+import { findPrivate, loadAllowed, loadTerms, redact } from './patterns.ts';
 
-/** @param {string} why @returns {never} */
-const block = (why) => {
+const block = (why: string): never => {
 	console.error(`leak-guard: BLOCKED. ${why}`);
 	process.exit(2);
 };
@@ -17,13 +17,10 @@ const block = (why) => {
 /**
  * Simple commands of a shell line, as words without redirections, the heredoc bodies and the files
  * written. "\u0001" marks an expansion.
- * @param {string} source
  */
-function parse(source) {
-	/** @type {string[]} */
-	const bodies = [];
-	/** @param {string} body */
-	const keep = (body) => {
+function parse(source: string) {
+	const bodies: string[] = [];
+	const keep = (body: string) => {
 		bodies.push(body);
 		return '';
 	};
@@ -31,10 +28,8 @@ function parse(source) {
 		.replace(/\\\n/g, '')
 		.replace(/\$\(\s*cat\s+<<-?\s*(['"]?)(\w+)\1\n([\s\S]*?)\n?[ \t]*\2\s*\)/g, (_, q, tag, body) => keep(body))
 		.replace(/<<-?\s*(['"]?)(\w+)\1([^\n]*)\n([\s\S]*?)\n?[ \t]*\2(?=\n|$)/g, (_, q, tag, rest, body) => rest + keep(body));
-	/** @type {string[][]} */
-	const commands = [[]];
-	/** @type {string | null} */
-	let word = null;
+	const commands: string[][] = [[]];
+	let word: string | null = null;
 	let quote = '';
 	for (let i = 0; i < text.length; i++) {
 		const c = text[i];
@@ -54,8 +49,7 @@ function parse(source) {
 		}
 	}
 	if (word !== null) commands.at(-1)?.push(word);
-	/** @type {string[]} */
-	const written = [];
+	const written: string[] = [];
 	const plain = commands.map((words) =>
 		words.filter((w, i) => {
 			const [, sign, target] = /^(?:\d*|&)(>>?|<)(?!&)(.*)$/s.exec(words[i - 1]?.match(/^(?:\d*|&)(>>?|<)$/) ? `${words[i - 1]}${w}` : w) ?? [];
@@ -66,12 +60,11 @@ function parse(source) {
 	return { commands: plain.filter((w) => w.length), bodies, written };
 }
 
-/** @param {string} dir @param {string} word */
-const path = (dir, word) => resolve(dir, word.replace(/^~(?=\/|$)/, homedir()));
+const path = (dir: string, word: string) => resolve(dir, word.replace(/^~(?=\/|$)/, homedir()));
 
-/** The revisions named by the words after `git push`. @param {string[]} words @param {string} dir */
-function pushed(words, dir) {
-	const targets = [];
+/** The revisions named by the words after `git push`. */
+function pushed(words: string[], dir: string) {
+	const targets: string[] = [];
 	let everything = false;
 	for (let i = 0; i < words.length; i++) {
 		const w = words[i];
@@ -91,20 +84,16 @@ const TEXT = /^(--(body|title|notes|description|message|subject)|-[btndm])$/;
 const FILE = /^(--(body-file|notes-file|input)|-F)$/;
 const WHERE = /^(-R|--repo|--template|-T|--hostname|--jq|-q)$/;
 
-/**
- * What a `gh` write publishes: its words, minus those that only say where, and the files it reads.
- * @param {string[]} words @param {string} dir @param {{ bodies: string[], written: string[] }} shell
- */
-function posted(words, dir, { bodies, written }) {
-	/** @type {[string, string][]} */
-	const texts = [];
-	/** @param {string} value */
-	const readable = (value) => {
+type Text = [source: string, text: string];
+
+/** What a `gh` write publishes: its words, minus those that only say where, and the files it reads. */
+function posted(words: string[], dir: string, { bodies, written }: { bodies: string[]; written: string[] }) {
+	const texts: Text[] = [];
+	const readable = (value: string) => {
 		if (value.includes('\u0001')) throw new Error('the text holds a shell expansion. Write the text to a file and pass --body-file <file>');
 		return value;
 	};
-	/** @param {string} name */
-	const file = (name) => {
+	const file = (name: string) => {
 		// Written by the same command from a heredoc: that text is already read.
 		if (name !== '-' && written.includes(name) && bodies.length) return;
 		if (written.includes(name)) throw new Error('the file is written by the same command. Write it first, then publish');
@@ -133,13 +122,12 @@ try {
 	const { commands, ...shell } = parse(tool_input.command);
 	let commits = false;
 	let read = false;
-	const found = [];
+	const found: string[] = [];
 	let dir = cwd ?? process.cwd();
 	for (let words of commands) {
 		while (/^(\w+=.*|env|sudo|command|time|then|do|if|!)$/s.test(words[0] ?? '')) words = words.slice(1);
 		const [program, ...args] = words;
-		/** @type {[string, string][]} */
-		let texts = [];
+		let texts: Text[] = [];
 		let here = dir;
 		if (program === 'cd') {
 			// A folder only the shell can name: stay where the session is.
@@ -156,7 +144,7 @@ try {
 			if (args[i] === 'push' && commits) throw new Error('the commit does not exist yet. Commit first, then push in a separate command');
 			if (args[i] === 'push') texts = [['the command', args.slice(i + 1).join(' ')], ['the commits to push', published(pushed(args.slice(i + 1), here), here)]];
 		} else if (program === 'gh' && (args[0] === 'api' || /^(create|new|edit|comment|review|merge|close|upload)$/.test(args[1])))
-			texts = [...posted(words, dir, shell), ...shell.bodies.map((b) => /** @type {[string, string]} */ (['the command', b]))];
+			texts = [...posted(words, dir, shell), ...shell.bodies.map((b): Text => ['the command', b])];
 		if (!texts.length) continue;
 		read = true;
 		const options = { terms: loadTerms(here), allowed: loadAllowed(here) };
@@ -166,7 +154,8 @@ try {
 	const raw = tool_input.command.replace(/\\\n/g, '');
 	const pushes = /\bgit\b[^\n]*\bpush\b/.test(raw);
 	if (!read && (pushes || /\bgh\b[^\n]*\s(api|create|new|edit|comment|review|merge|close|upload)\b/.test(raw))) {
-		const text = pushes && existsSync(resolve(dir, '.git')) ? raw + published(['HEAD', '--not', '--remotes'], dir) : raw;
+		const inRepo = spawnSync('git', ['-C', dir, 'rev-parse', '--git-dir']).status === 0;
+		const text = pushes && inRepo ? raw + published(['HEAD', '--not', '--remotes'], dir) : raw;
 		for (const f of findPrivate(text, { terms: loadTerms(dir), allowed: loadAllowed(dir) })) found.push(`the command: ${redact(f)}`);
 	}
 	if (found.length)

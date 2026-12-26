@@ -1,5 +1,5 @@
 #!/bin/sh
 set -e
 root=$(git rev-parse --show-toplevel)
-node "$root/scripts/scan.mjs" --staged
+node "$root/scripts/scan.ts" --staged
 gitleaks git --staged --redact --no-banner "$root"

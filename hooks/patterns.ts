@@ -55,8 +55,8 @@ const IBAN_LENGTHS = Object.fromEntries(
 		.map((e) => [e.slice(0, 2), Number(e.slice(2))])
 );
 
-/** The IBAN a candidate starts with, or null: right length for its country and mod-97 check. @param {string} candidate */
-function validIban(candidate) {
+/** The IBAN a candidate starts with, or null: right length for its country and mod-97 check. */
+function validIban(candidate: string) {
 	const s = candidate.replace(/ /g, '');
 	const length = IBAN_LENGTHS[s.slice(0, 2)];
 	if (!length || s.length < length) return null;
@@ -67,8 +67,7 @@ function validIban(candidate) {
 	return r === 1 ? iban : null;
 }
 
-/** @type {Record<string, (match: string) => boolean>} */
-const COUNTS = {
+const COUNTS: Record<string, (match: string) => boolean> = {
 	email: (m) => {
 		const a = m.toLowerCase();
 		const domain = a.slice(a.lastIndexOf('@') + 1);
@@ -90,27 +89,25 @@ const COUNTS = {
 	}
 };
 
-/** Undo the encodings a reference hides behind. Never adds or removes a line break. @param {string} text */
-function decoded(text) {
+/** Undo the encodings a reference hides behind. Never adds or removes a line break. */
+function decoded(text: string) {
 	let out = text;
 	for (let pass = 0; pass < 3; pass++) {
 		const before = out;
-		/** @param {number} n */
-		const char = (n) => (n === 10 || n === 13 || n > 0x10ffff ? ' ' : String.fromCodePoint(n));
+		const char = (n: number) => (n === 10 || n === 13 || n > 0x10ffff ? ' ' : String.fromCodePoint(n));
 		out = out
 			.replace(/\0/g, '')
-			.replace(/\\u([0-9A-Fa-f]{4})/g, (_, h) => char(parseInt(h, 16)))
+			.replace(/\\u([0-9A-Fa-f]{4})/g, (_: string, h: string) => char(parseInt(h, 16)))
 			.replace(/\\([!-/:-@[-`{-~])/g, '$1')
-			.replace(/%([0-9A-Fa-f]{2})/g, (_, h) => char(parseInt(h, 16)))
-			.replace(/&#(\d{1,7});/g, (_, d) => char(Number(d)))
-			.replace(/&#[xX]([0-9A-Fa-f]{1,6});/g, (_, h) => char(parseInt(h, 16)));
+			.replace(/%([0-9A-Fa-f]{2})/g, (_: string, h: string) => char(parseInt(h, 16)))
+			.replace(/&#(\d{1,7});/g, (_: string, d: string) => char(Number(d)))
+			.replace(/&#[xX]([0-9A-Fa-f]{1,6});/g, (_: string, h: string) => char(parseInt(h, 16)));
 		if (out === before) break;
 	}
 	return out;
 }
 
-/** @param {string} text */
-const lines = (text) =>
+const lines = (text: string) =>
 	text
 		.split('\n')
 		.map((l) => l.trim())
@@ -137,19 +134,13 @@ export function loadAllowed(cwd = process.cwd()) {
 }
 export const NO_TERMS = 'WARNING: no .private-terms file, so names and codenames were NOT checked.';
 
-/**
- * @typedef {{ kind: string, line: number, match: string }} Finding
- * @param {string} text
- * @param {{ terms?: string[] | null, allowed?: string[] }} options
- * @returns {Finding[]}
- */
-export function findPrivate(text, { terms, allowed = [] } = {}) {
-	const found = new Map();
+export type Finding = { kind: string; line: number; match: string };
+
+export function findPrivate(text: string, { terms, allowed = [] }: { terms?: string[] | null; allowed?: string[] } = {}): Finding[] {
+	const found = new Map<string, Finding>();
 	for (const copy of new Set([text, decoded(text)])) {
-		/** @param {number} i */
-		const at = (i) => copy.slice(0, i).split('\n').length;
-		/** @param {string} kind @param {RegExpMatchArray} m */
-		const keep = (kind, m) => {
+		const at = (i: number) => copy.slice(0, i).split('\n').length;
+		const keep = (kind: string, m: RegExpMatchArray) => {
 			if (allowed.includes(m[0])) return;
 			const line = at(m.index ?? 0);
 			found.set(`${kind}:${line}:${m[0]}`, { kind, line, match: m[0] });
@@ -165,8 +156,8 @@ export function findPrivate(text, { terms, allowed = [] } = {}) {
 	return [...found.values()];
 }
 
-/** Safe to print in a public log or a model's context. @param {Finding} finding */
-export const redact = ({ kind, line, match }) => `${kind} at line ${line}: ${match.slice(0, 3)}... (${match.length} chars)`;
+/** Safe to print in a public log or a model's context. */
+export const redact = ({ kind, line, match }: Finding) => `${kind} at line ${line}: ${match.slice(0, 3)}... (${match.length} chars)`;
 
 /** One planted positive per kind, assembled here so this source stays clean. */
 export function planted() {

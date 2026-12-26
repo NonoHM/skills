@@ -4,8 +4,7 @@ on:
     branches: [main]
   pull_request:
     types: [opened, synchronize, reopened, edited]
-permissions:
-  contents: read
+permissions: {}
 concurrency:
   group: ci-${{ github.event.pull_request.number || github.sha }}
   cancel-in-progress: true
@@ -13,6 +12,8 @@ jobs:
   check:
     runs-on: ubuntu-latest
     timeout-minutes: 10
+    permissions:
+      contents: read
     env:
       DISABLE_TELEMETRY: "1"
     steps:
@@ -24,11 +25,11 @@ jobs:
         with:
           node-version: 24
       - run: npm ci --ignore-scripts --no-audit --no-fund && npm run types
-      - run: node --test 'tests/*.test.mjs'
+      - run: node --test 'tests/*.test.ts'
       - name: Skill structure
         env:
           BASE: ${{ github.event.pull_request.base.sha }}
-        run: node scripts/check.mjs ${BASE:+--base "$BASE"}
+        run: node scripts/check.ts ${BASE:+--base "$BASE"}
       - name: Private references
         env:
           # Names cannot live in a public file. Absent on pull requests from forks: the scan says so.
@@ -41,12 +42,12 @@ jobs:
           TITLE: ${{ github.event.pull_request.title }}
           BODY: ${{ github.event.pull_request.body }}
         run: |
-          node scripts/scan.mjs $STRICT --tree
+          node scripts/scan.ts $STRICT --tree
           # On main, GitHub itself wrote the committer from the public profile: nothing left to prevent.
           if [ -n "$PR" ]; then
-            node scripts/scan.mjs $STRICT --range "$BASE..$HEAD"
+            node scripts/scan.ts $STRICT --range "$BASE..$HEAD"
             printf '%s\n%s\n' "$TITLE" "$BODY" > "$RUNNER_TEMP/pr.txt"
-            node scripts/scan.mjs $STRICT "$RUNNER_TEMP/pr.txt"
+            node scripts/scan.ts $STRICT "$RUNNER_TEMP/pr.txt"
           fi
       - name: Secrets
         run: |

@@ -1,2 +1,2 @@
 #!/bin/sh
-exec node "$(git rev-parse --show-toplevel)/scripts/scan.mjs" "$1"
+exec node "$(git rev-parse --show-toplevel)/scripts/scan.ts" "$1"

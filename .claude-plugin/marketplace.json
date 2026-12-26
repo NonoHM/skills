@@ -1,0 +1,8 @@
+{
+  "name": "nonohm-skills",
+  "owner": { "name": "NonoHM" },
+  "description": "Generic agent skills, each kept only if evals show a gain",
+  "plugins": [
+    { "name": "method", "source": "./", "description": "Skills and guard hooks for coding agents" }
+  ]
+}

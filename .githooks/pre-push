@@ -1,0 +1,9 @@
+#!/bin/sh
+# git gives the remote name as $1, and "<local ref> <local sha> <remote ref> <remote sha>" on stdin.
+set -e
+cd "$(git rev-parse --show-toplevel)"
+node scripts/check.mjs
+node scripts/scan.mjs --tree
+while read -r _ sha _ _; do
+  case "$sha" in *[!0]*) node scripts/scan.mjs --range "$sha" --not "--remotes=$1" ;; esac
+done

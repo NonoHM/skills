@@ -12,6 +12,9 @@ const skills = folders('skills');
 // Claude Code does not load a personal skill with these names where its own /ship is available.
 const RESERVED = ['ship', 'ship-local', 'steward'];
 
+for (const entry of existsSync('skills') ? readdirSync('skills', { withFileTypes: true }) : [])
+	if (entry.isSymbolicLink()) errors.push(`skills/${entry.name} is a link: its target is not reviewed here`);
+
 for (const name of skills) {
 	const fail = (why: string) => errors.push(`skills/${name}: ${why}`);
 	const text = read(`skills/${name}/SKILL.md`);

@@ -3,6 +3,7 @@
 // hooks and branch protection. Exit 2 blocks, and so does any error here.
 // It reads known command forms, not every shell program: variables, aliases and other interpreters are
 // not resolved. Keep the rule in the project instructions and the protection on the server.
+// The protection of the branch on the server is the barrier; this only saves a round trip.
 // It fails safe: a commit message that quotes a push to main is blocked too.
 import { spawnSync } from 'node:child_process';
 import { readFileSync } from 'node:fs';
@@ -32,7 +33,8 @@ const asWords = (command: string): string[] =>
 
 const git = (dir: string, ...args: string[]) => spawnSync('git', ['-C', dir, ...args], { encoding: 'utf8' }).stdout?.trim() ?? '';
 
-const PUSH = /(?:^|[^\w-])git(?:\s+-\S+(?:\s+[^-\s]\S*)?)*\s+push(?=\s|$)/;
+// Between git and push: options with any value, spaces included. Not a command that carries text.
+const PUSH = /(?:^|[^\w-])git(?:\s+-(?:(?!\s(?:commit|tag|notes|log|grep|merge|config)\s).)*?)?\s+push(?=\s|$)/;
 const TAKES_VALUE = /^(-o|--push-option|--repo|--receive-pack|--exec)$/;
 
 /** Why this push is refused, or undefined. */

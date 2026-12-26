@@ -36,6 +36,9 @@ test('refused: a link inside a skill', () => {
 	const dir = repo(good('demo'));
 	run(dir, 'ln', ['-s', '../../README.md', 'skills/demo/more.md']);
 	assert.equal(node(dir, 'scripts/check.ts', []).code, 1);
+	const linked = repo(good('demo'));
+	run(linked, 'ln', ['-s', '../evals', 'skills/more']);
+	assert.equal(node(linked, 'scripts/check.ts', []).code, 1);
 });
 
 test('refused: a name Claude Code reserves', () => {

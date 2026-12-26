@@ -58,6 +58,10 @@ table('push guard', repo(), [
 	[2, 'g\\it -C "my dir" push origin main'],
 	[2, `bash -c "git -C 'my dir' push origin main"`],
 	[2, `sh -c 'bash -c "git -C \\"my dir\\" push origin main"'`],
+	[2, 'out="$(git -C "my dir" push origin main)"'],
+	[2, 'bash <<EOF\ngit -C "my dir" push origin main\nEOF'],
+	[2, `bash <<< 'git -C "my dir" push origin main'`],
+	[0, 'out="$(git -C "my dir" push origin feature)"'],
 	[0, 'git -C "my dir" push origin feature'],
 	[0, 'git -C "my dir" commit -m "never push to main"']
 ]);

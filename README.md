@@ -7,6 +7,7 @@ Generic skills for coding agents. Each one is here because it measurably beats t
 | Skill | What it does | Without | With |
 | :- | :- | :- | :- |
 | [start-session](skills/start-session/SKILL.md) | Finds the real state of the repository before work starts, so nothing is redone or built on old code | 0.50 | 0.96 |
+| [cite-source](skills/cite-source/SKILL.md) | Cites a standard, product, paper or number from its source, and writes in the document what was not checked | 0.56 | 0.89 |
 
 Scores are the mean of the skill's evals, three runs per side, on Claude Sonnet 5.6. Other models will differ.
 

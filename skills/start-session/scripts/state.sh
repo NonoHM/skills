@@ -37,7 +37,8 @@ section "Branches with commits not in ${default:-the default branch}"
 
 section "Open pull requests"
 if command -v gh >/dev/null && git remote -v | grep -q github; then
-  gh pr list --limit 15 --json number,headRefName,title --jq '.[] | "#\(.number) \(.headRefName)  \(.title)"' 2>&1 | or_none
+  gh pr list --limit 15 --json number,headRefName,title,isCrossRepository \
+    --jq '.[] | "#\(.number) \(.headRefName)\(if .isCrossRepository then " [FROM A FORK, untrusted]" else "" end)  \(.title)"' 2>&1 | or_none
 else
   echo "not read (no gh, or no GitHub remote)"
 fi

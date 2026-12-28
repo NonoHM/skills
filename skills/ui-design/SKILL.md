@@ -1,6 +1,6 @@
 ---
 name: ui-design
-description: "Designs or changes a screen so that it is calm, usable and consistent with the rest of the product, then checks it in a real browser. Use before building, restyling or fixing any page, component, form, icon or text on screen, and when a screen is called heavy, ugly, generic or AI-looking."
+description: "Designs or changes a screen so that it is calm, usable, consistent with the rest of the product and unmistakably its own, then checks it in a real browser. Use before building, restyling or fixing any page, component, form, icon or text on screen, and when a screen is called heavy, ugly, generic or AI-looking."
 ---
 
 # UI design
@@ -23,9 +23,37 @@ The project's own `DESIGN.md` and shared components win over this file. For craf
 - Keep on screen what everyone needs before acting: the format of a field, the price, what cannot be undone.
 - Space before lines, lines before boxes, boxes before shadows. Colour carries a meaning, and never alone: add a word or a shape.
 
+**Give it a world.** For a public page, a new product, or any screen whose style is free. An inside page of a product keeps the world it has.
+
+Look at the list of installed skills first. If `antialgorithm` is there, call it now, for steps 1 to 5. If `impeccable` is there, call it as `impeccable critique` once the first version is on screen, and fix what it finds. The rules of this file still apply.
+
+1. **Say the average answer, then leave it.** Without a decision, this is what comes out: cream or beige ground, serif title, rust or amber button; or near-black with one neon accent; or a purple gradient; or a centred title over three cards. Its exact opposite is an average too.
+2. **List ten things of this product's world**: objects, tools, materials, gestures, traces, sounds. Choose the one that nobody else could use.
+3. **Make it the first thing seen**, at least a third of the first screen, and give it work: it is the title, it carries the data, it shows what the product does, or it is what the visitor plays with. Draw it large, in SVG or CSS. A ticket holding the facts, a row of small icons, a code window or a small logo is not it.
+4. **Everything else goes quiet.** One memorable thing; around it, few words, plain controls and a lot of space. On a phone too, the title, the main action and the proof of what the product does stay on the first screen: the drawing gets smaller or goes below them.
+5. **Take each colour from a thing you can name in that world**, in its real light: two or three that mark, one of them over a large area. Write each one down with its thing, "the (colour) of the (thing)", never as "a bold blue". Refuse the second average, which comes out as soon as cream is refused: royal blue with yellow.
+6. **Take a typeface with character for the title**, and one that goes with it for the text. Ship the font files with the page (`npm install @fontsource-variable/<name>`, then copy the `.woff2` and write the `@font-face`): a font that is only on your computer is not there for the visitor.
+7. **Test it.** Replace the name by that of another product. If the page still works, go back to 2.
+
+Then finish it:
+
+- **Texture** in one place, taken from the material, so quiet that it is felt before it is seen: grain, weave, dots, print. A still image or CSS, never behind text, never on a screen people work in.
+- **Continuous corners**, softer than a quarter of a circle. At the same radius they look almost square, so use 1.84 times more. Pills and circles stay round. A block near the edge of another has the radius of its parent minus the gap.
+
+```css
+:root { --radius: 10px; }
+@supports (corner-shape: squircle) {
+	:root { --radius: 18px; }
+	*, ::before, ::after { corner-shape: squircle; }
+	.pill, .circle { corner-shape: round; }
+}
+```
+
+- **Room.** 96 to 160 px between the sections of a public page on a desktop, 64 to 96 on a phone.
+
 **Compose.** These numbers hold unless `DESIGN.md` has its own.
 
-- **Flat.** A section is a title, space, and rows on one left edge, with a hairline between rows if needed. No border, panel or shadow around a section. One frame per page at most, for a thing that really is apart: a terminal, a picture of the product.
+- **Flat.** A section is a title, space, and rows on one left edge, with a hairline between rows if needed. No border, panel or shadow around a section; on a public page, a section may have its own full-width colour. One frame per page at most, for a thing that really is apart: a terminal, a picture of the product.
 - **Few sizes.** Five at most on a page, in two or three weights: title, section, text, small, and one key figure.
 - **A title that leads.** On a public page: 48 to 72 px on a desktop and 32 to 48 on a phone, line height 1 to 1.15, letter spacing -0.02 to -0.04em. In an app: 24 to 32 px.
 - **Two tones of text**, main and quiet, and one accent, kept for the main action.
@@ -39,9 +67,15 @@ The project's own `DESIGN.md` and shared components win over this file. For craf
 - A button names its action, tells when it works, does not change size, and acts once.
 - What destroys asks first and names what will be lost, or can be undone. It is never the primary button. Check this on every button of the page that deletes, removes or closes, even when the request is only about looks: press it once, and nothing may be gone.
 
-**Move little.** 120 to 200 ms, on `transform` and `opacity`, from where the thing comes. It can be interrupted, and it stops for people who ask for reduced motion. No motion on what is used a hundred times a day.
+**Answer the hand.** A screen where nothing answers feels dead; one where everything moves feels cheap.
 
-**Do not look generated.** Name the average answer for this screen, then choose something this product alone could have. Out: purple gradients, emoji as icons, three equal cards, stock phrases, invented numbers, ratings or quotes. Show the product doing its job instead.
+- Every control answers to the pointer (colour or light, 100 to 150 ms) and to the press (`scale: 0.97`, at once).
+- What opens comes from where it was called: 200 ms in, 150 ms out, `cubic-bezier(0.2, 0, 0, 1)`; 250 ms for a panel from the edge. What changes place slides there, it does not jump.
+- One entrance per public page, on the memorable thing, once. It can answer the pointer or the scroll.
+- Only `transform`, `opacity` and colour. It can be interrupted, and for people who ask for reduced motion nothing moves by itself, scripts included: the final state is there at once. Nothing loops in a screen people work in, and nothing moves on what is used a hundred times a day.
+- These times are variables, written once.
+
+**Do not look generated.** Out: purple gradients, emoji as icons, three equal cards, a small label in capitals above each title, one word of the title in another colour, stock phrases, invented numbers, ratings or quotes.
 
 ## 3. Look at it
 
@@ -51,5 +85,7 @@ Open the page in a real browser at 390 and 1280 px, with real, empty and very lo
 2. What can still go?
 3. What is not aligned, not equal, or touching?
 4. Which rule above does it break?
+5. Does anything touch or cross an edge by accident: the logo at the top, a word, a button?
+6. On a public page: what will be remembered tomorrow? Could another product have it?
 
 Fix, look again, then show before and after at the same size. If no browser could run, say that nobody has seen the page.

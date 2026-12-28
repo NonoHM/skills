@@ -32,7 +32,7 @@ Compare with the base branch, not with the last commit. Then read around it: who
 
 When two rules pull apart: correct and secure, then simple, then maintainable, then complete.
 
-A defect that was there before, and that this change neither touches nor relies on, goes in the text and not in the diff. So does a choice that belongs to the owner: a product rule, a cost, anything that cannot be undone.
+A defect that was there before, and that this change neither touches nor relies on, is not fixed here. It goes in the text, and in an issue when the project has a tracker, so that it outlives this pull request. A security hole goes to the owner in private instead. A choice that belongs to the owner goes in the text too: a product rule, a cost, anything that cannot be undone.
 
 ## 3. Attack it when it is sensitive
 

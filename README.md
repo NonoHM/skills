@@ -7,11 +7,28 @@ Generic skills for coding agents. Each one is here because it measurably beats t
 | Skill | What it does | Without | With |
 | :- | :- | :- | :- |
 | [start-session](skills/start-session/SKILL.md) | Finds the real state of the repository before work starts, so nothing is redone or built on old code | 0.50 | 0.96 |
+| [plan-work](skills/plan-work/SKILL.md) | Chooses the next piece: features of the release first, a fix first only when it blocks. Keeps findings and ideas as issues, closes a release without filling it, and never publishes alone | 0.63 | 0.97 |
 | [cite-source](skills/cite-source/SKILL.md) | Cites a standard, product, paper or number from its source, and writes in the document what was not checked | 0.56 | 0.89 |
 | [ship-pr](skills/ship-pr/SKILL.md) | Takes a finished change to a pull request that is ready to merge: defects fixed, security tried as an attacker, claims proven, the screen used like a user, checks reported as they ran, the lesson kept | 0.54 | 1.00 |
 | [ui-design](skills/ui-design/SKILL.md) | Designs or changes a screen so that it is calm, usable and consistent, gives a public page its own world, then looks at it in a real browser. Calls impeccable and antialgorithm when they are installed | 0.67 | 0.98 |
 
 Scores are the mean of the skill's evals, three runs per side, on Claude Sonnet 5.6. Other models will differ. For `ui-design` the gain comes from nine cases out of eleven: on the two others the agent already scores 1.00 alone.
+
+### How they fit together
+
+```
+start-session     where are we, really?
+      |
+  plan-work       which piece comes next, and what waits?
+      |
+  your build      design, plan, tests first: superpowers or what you already use
+      |           (ui-design for a screen, cite-source for a fact)
+   ship-pr        fixed, attacked, proven, merged
+      |
+  plan-work       tracker true; goal reached: release ready, the owner publishes
+```
+
+A skill that shortens the chat, such as caveman, changes the chat only. Issues, pull requests and release notes stay in full sentences: their reader was not there.
 
 ## Install
 

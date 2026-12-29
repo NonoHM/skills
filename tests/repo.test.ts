@@ -1,4 +1,7 @@
 import assert from 'node:assert/strict';
+import { existsSync, mkdtempSync, readdirSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
 import { test } from 'node:test';
 import { commit, node, repo, run } from './helpers.ts';
 
@@ -110,6 +113,14 @@ test('a full run compares both sides and decides', () => {
 	assert.match(r.out, /case-0: 0\.00 without, 1\.00 with/, 'the judge looks at a picture that a command grader took');
 	assert.match(r.out, /case-2: 0\.00 without, 1\.00 with/, 'a command grader reads the folder the agent worked in');
 	assert.match(r.out, /-> MERGE/);
+});
+
+test('a run can be kept, to look at what it made', () => {
+	const kept = mkdtempSync(join(tmpdir(), 'kept-'));
+	assert.equal(fakeRun(['demo', '--runs', '1', '--keep', kept]).code, 0);
+	const made = readdirSync(kept);
+	assert.equal(made.length, 6);
+	assert.ok(existsSync(join(kept, made.find((f) => f.startsWith('case-0-with-'))!, 'done.txt')));
 });
 
 test('a filtered run, or one where the agent fails, decides nothing', () => {

@@ -1,7 +1,8 @@
 #!/usr/bin/env node
 // Run the evals of one skill with and without this plugin, then decide.
-//   eval.ts <skill> [--runs 3] [--case <text>] [--model <id>] [--red]
+//   eval.ts <skill> [--runs 3] [--case <text>] [--model <id>] [--red] [--keep <folder>]
 //   eval.ts --gate <result.json>      decide again on a saved result
+// --keep saves what each run made, without node_modules, to look at it: a score does not show a page.
 // --red runs only the "without" side: what fails before the skill exists.
 // Exit 0 gain, 1 no gain or a regression, 2 a run that proves nothing.
 //
@@ -11,9 +12,9 @@
 // not used because its sandbox hides git, and most of these skills are about git (measured on 2.1.358).
 // Each run is a real agent in a throwaway folder, on your account, with the tools of ALLOWED only.
 import { spawn } from 'node:child_process';
-import { copyFileSync, existsSync, lstatSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, rmSync, writeFileSync } from 'node:fs';
+import { copyFileSync, cpSync, existsSync, lstatSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
-import { join, resolve } from 'node:path';
+import { basename, join, resolve } from 'node:path';
 
 const GAIN = 0.1; // mean score gained over no skill
 const DROP = -0.15; // one case may move by less than this from one run to the next
@@ -114,6 +115,7 @@ async function runOnce(folder: string, arm: Arm, model: string): Promise<Run> {
 		const judged = (list: typeof files) => Promise.all(list.map(async ({ name, grader }) => ({ name, passed: await grade(grader, { folder, dir, last: end.result, tools }) })));
 		// The judge comes last: a command grader may take the picture it looks at.
 		const graders = [...(await judged(files.filter((f) => f.grader.type !== 'llm'))), ...(await judged(files.filter((f) => f.grader.type === 'llm')))];
+		if (flag('--keep')) cpSync(dir, join(flag('--keep'), `${basename(folder)}-${arm}-${basename(dir)}`), { recursive: true, filter: (f) => !/node_modules|\.git$/.test(f) });
 		return {
 			error: null,
 			score: graders.filter((g) => g.passed).length / graders.length,

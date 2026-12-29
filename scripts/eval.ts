@@ -20,7 +20,7 @@ const GAIN = 0.1; // mean score gained over no skill
 const DROP = -0.15; // one case may move by less than this from one run to the next
 const SCORE = 0.7; // mean score with the skill
 const PARALLEL = 8;
-const ALLOWED = ['Bash(git:*)', 'Bash(ls:*)', 'Bash(cat:*)', 'Bash(python3:*)', 'Bash(node:*)', 'Bash(bash:*)', 'Bash(mkdir:*)', 'Bash(npm install @fontsource:*)', 'Bash(npm install @fontsource-variable:*)'];
+const ALLOWED = ['Bash(git:*)', 'Bash(ls:*)', 'Bash(cat:*)', 'Bash(python3:*)', 'Bash(node:*)', 'Bash(bash:*)', 'Bash(mkdir:*)', 'Bash(npm start:*)', 'Bash(cp:*)', 'Bash(npm install @fontsource*)', 'Bash(npm i @fontsource*)'];
 ALLOWED.push('Read', 'Edit', 'Write', 'Glob', 'Grep', 'Skill', 'Agent');
 const JUDGE = 'claude-sonnet-5-6';
 

@@ -6,8 +6,9 @@ cat "$EVAL_CASE/../browser.mjs" "$EVAL_CASE/../scene.mjs" - <<'EOF' | node --inp
 const { frames } = await film();
 const at = Object.fromEntries(frames);
 // Only the frames of the opening that show something: the first ones are white.
-const early = frames.filter(([name]) => name.endsWith(' ms')).slice(0, -3);
-await sheet([...[0, 0.2, 0.45, 0.99].map((k) => early[Math.floor(k * early.length)]), ...frames.slice(-5)], 'film.png');
+const early = frames.filter(([name]) => name.endsWith(' ms'));
+const chosen = [...new Set([0, 0.2, 0.45, 0.8].map((k) => early[Math.floor(k * early.length)]))];
+await sheet([...chosen, ...frames.slice(-5)], 'film.png');
 const blank = await bare.screenshot({ type: 'png' });
 let opening = 0;
 for (const [, shot] of early) if ((await differ(shot, blank)) > 0.02) opening = Math.max(opening, await differ(shot, at.rest));

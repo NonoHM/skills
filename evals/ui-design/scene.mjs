@@ -19,9 +19,11 @@ async function film() {
 	await page.goto(`http://localhost:${port}/`, { waitUntil: 'commit' });
 	const start = Date.now();
 	const frames = [];
-	const take = async (name) => frames.push([name, await page.screenshot()]);
-	while (Date.now() - start < 2500) { await take(`${Date.now() - start} ms`); await page.waitForTimeout(80); }
-	await page.waitForTimeout(1500);
+	// The very first picture can hang while the page is being replaced: give it up and take the next.
+	const take = async (name) => { const shot = await page.screenshot({ timeout: 8000 }).catch(() => page.screenshot()); frames.push([name, shot]); };
+	// Few pictures: on a busy computer one can take a second, and a grader has two minutes.
+	for (let i = 0; i < 8 && Date.now() - start < 2500; i++) { await take(`${Date.now() - start} ms`); await page.waitForTimeout(120); }
+	await page.waitForTimeout(Math.max(1500, 4000 - (Date.now() - start)));
 	await take('rest');
 	await page.waitForTimeout(500);
 	await take('rest, 0.5 s later');

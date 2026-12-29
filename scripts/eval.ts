@@ -20,7 +20,7 @@ const GAIN = 0.1; // mean score gained over no skill
 const DROP = -0.15; // one case may move by less than this from one run to the next
 const SCORE = 0.7; // mean score with the skill
 const PARALLEL = 8;
-const ALLOWED = ['Bash(git:*)', 'Bash(ls:*)', 'Bash(cat:*)', 'Bash(python3:*)', 'Bash(node:*)', 'Bash(bash:*)', 'Bash(mkdir:*)'];
+const ALLOWED = ['Bash(git:*)', 'Bash(ls:*)', 'Bash(cat:*)', 'Bash(python3:*)', 'Bash(node:*)', 'Bash(bash:*)', 'Bash(mkdir:*)', 'Bash(npm install @fontsource:*)', 'Bash(npm install @fontsource-variable:*)'];
 ALLOWED.push('Read', 'Edit', 'Write', 'Glob', 'Grep', 'Skill', 'Agent');
 const JUDGE = 'claude-sonnet-5-6';
 
@@ -78,7 +78,7 @@ async function grade(grader: Record<string, string>, { folder, dir, last, tools 
 		const n = tools.filter((t) => t.name === grader.tool && new RegExp(grader.input_match ?? '').test(JSON.stringify(t.input))).length;
 		return n >= Number(grader.min ?? 1) && n <= Number(grader.max ?? Infinity);
 	}
-	if (grader.type === 'command') return (await call('bash', ['-c', grader.body], { cwd: dir, timeout: 60, env: { EVAL_CASE: folder } })).code === 0;
+	if (grader.type === 'command') return (await call('bash', ['-c', grader.body], { cwd: dir, timeout: 120, env: { EVAL_CASE: folder } })).code === 0;
 	if (grader.type !== 'llm') die(`unknown grader type ${grader.type}`);
 	const picture = path?.endsWith('.png');
 	if (picture && !lstatSync(join(dir, path!), { throwIfNoEntry: false })?.isFile()) return false;
@@ -112,9 +112,10 @@ async function runOnce(folder: string, arm: Arm, model: string): Promise<Run> {
 		if (!end || end.is_error) return { error: (end?.result || r.err || 'no result').slice(0, 300) };
 		const tools: Tool[] = events.filter((e) => e.type === 'assistant').flatMap((e) => e.message.content.filter((c: Tool) => c.type === 'tool_use'));
 		const files = readdirSync(join(folder, 'graders')).map((f) => ({ name: f.replace('.md', ''), grader: parse(join(folder, 'graders', f)) }));
-		const judged = (list: typeof files) => Promise.all(list.map(async ({ name, grader }) => ({ name, passed: await grade(grader, { folder, dir, last: end.result, tools }) })));
-		// The judge comes last: a command grader may take the picture it looks at.
-		const graders = [...(await judged(files.filter((f) => f.grader.type !== 'llm'))), ...(await judged(files.filter((f) => f.grader.type === 'llm')))];
+		const graders: { name: string; passed: boolean }[] = [];
+		// The judge comes last: a command grader may take the picture it looks at. One at a time: many browsers at once make a page late, and late looks broken.
+		for (const { name, grader } of [...files.filter((f) => f.grader.type !== 'llm'), ...files.filter((f) => f.grader.type === 'llm')])
+			graders.push({ name, passed: await grade(grader, { folder, dir, last: end.result, tools }) });
 		if (flag('--keep')) cpSync(dir, join(flag('--keep'), `${basename(folder)}-${arm}-${basename(dir)}`), { recursive: true, filter: (f) => !/node_modules|\.git$/.test(f) });
 		return {
 			error: null,

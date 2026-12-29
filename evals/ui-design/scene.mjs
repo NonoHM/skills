@@ -49,6 +49,8 @@ async function hardToRead(page) {
 		for (let n; (n = walker.nextNode()); ) {
 			const e = n.parentElement;
 			if (!n.textContent.trim() || e.closest('script,style,svg,[aria-hidden=true]') || !e.checkVisibility({ opacityProperty: true, visibilityProperty: true })) continue;
+			const own = e.getBoundingClientRect();
+			if (own.width <= 2 && own.height <= 2) continue; // for screen readers only
 			const range = document.createRange();
 			range.selectNodeContents(n);
 			const s = getComputedStyle(e), size = parseFloat(s.fontSize);

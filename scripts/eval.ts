@@ -20,8 +20,10 @@ const GAIN = 0.1; // mean score gained over no skill
 const DROP = -0.15; // one case may move by less than this from one run to the next
 const SCORE = 0.7; // mean score with the skill
 const PARALLEL = 8;
-const ALLOWED = ['Bash(git:*)', 'Bash(ls:*)', 'Bash(cat:*)', 'Bash(python3:*)', 'Bash(node:*)', 'Bash(bash:*)', 'Bash(mkdir:*)', 'Bash(npm start:*)', 'Bash(cp:*)', 'Bash(npm install @fontsource*)', 'Bash(npm i @fontsource*)'];
-ALLOWED.push('Read', 'Edit', 'Write', 'Glob', 'Grep', 'Skill', 'Agent');
+// One refused command makes an agent believe that it has no shell, and it then ships a page it never saw. So the everyday ones are here.
+const SHELL = 'bash cat cd cp date diff echo fc-list find git grep head kill ls mkdir node printf pwd python3 sed sleep sort tail test touch uniq wc which'.split(' ').map((c) => `Bash(${c}:*)`);
+const NPM = ['npm start:*', 'npm view:*', 'npm install @fontsource*', 'npm install --no-save @fontsource*', 'npm i @fontsource*'].map((c) => `Bash(${c})`);
+const ALLOWED = [...SHELL, ...NPM, 'Read', 'Edit', 'Write', 'Glob', 'Grep', 'Skill', 'Agent'];
 const JUDGE = 'claude-sonnet-5-6';
 
 const argv = process.argv.slice(2);

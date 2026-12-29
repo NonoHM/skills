@@ -48,7 +48,7 @@ jobs:
           if [ -n "$PR" ]; then
             node scripts/scan.ts $STRICT --range "$BASE..$HEAD"
             printf '%s\n%s\n' "$TITLE" "$BODY" > "$RUNNER_TEMP/pr.txt"
-            node scripts/scan.ts $STRICT "$RUNNER_TEMP/pr.txt"
+            node scripts/scan.ts $STRICT --pr "$RUNNER_TEMP/pr.txt"
           fi
       - name: Secrets
         run: |

@@ -1,6 +1,6 @@
 # Light and material
 
-What makes a leading picture look drawn by a tool: every shape in one plain colour, clean edges, the same finish everywhere. What makes it look like a thing: light falls on it, and it is made of something. Read this for any page whose style is free, after the world is chosen and before you make its picture.
+What makes a leading picture look drawn by a tool: every shape in one plain colour, clean edges, the same finish everywhere. What makes it look like a thing: light falls on it, and it is made of something. Read this for a page whose style takes light, after [the style](style.md) is chosen and before you make its picture. A flat style that is flat on purpose, a timetable or a paper cut, needs only the last two sections.
 
 ## 1. Write the scene in four lines
 

@@ -13,7 +13,8 @@ Start here for any design work, then open only the rows that match. When many de
 
 | The work | Open here | Call when it is installed |
 | :- | :- | :- |
-| A public page, a new product, a free style | "Give it a world", then [light.md](light.md) and [motion.md](motion.md) | `antialgorithm`, before the first line |
+| A public page, a new product, a free style | [style.md](style.md), "Give it a world", then [light.md](light.md) and [motion.md](motion.md) | `impeccable`, to choose the world |
+| The words or the names are flat | "Do not look generated" | `antialgorithm` |
 | One thing moves or should; pressing it feels dead | [motion.md](motion.md) | `emil-design-eng` |
 | Several things move together | [motion.md](motion.md) | `choreograph` |
 | A finger drags, swipes or throws | [motion.md](motion.md) | `gestures` |
@@ -42,19 +43,21 @@ Not installed, and the work deserves it: `bash scripts/companion.sh <name>`, fro
 
 **Give it a world.** For a public page, a new product, or any screen whose style is free. An inside page of a product keeps the world it has.
 
-If `antialgorithm` is installed, call it now, for steps 1 to 5. If `impeccable` is, call it as `impeccable critique` once the first version is on screen, and fix what it finds. The rules of this file still apply.
+**First, one style, in writing.** Read [style.md](style.md): it draws a real visual system, writes it in `DESIGN.md`, and the page is built in it, from the grid to the footer. A picture beside an ordinary page is not a style. If `impeccable` is installed, it makes that choice; after the first version, call it again as `impeccable critique` and fix what it finds.
+
+The steps below hold inside the chosen system.
 
 1. **Say the average answer, then leave it.** Without a decision, this is what comes out: cream or beige ground, serif title, rust or amber button; or near-black with one neon accent; or a purple gradient; or a centred title over three cards. Its exact opposite is an average too.
-2. **List ten things of this product's world**: objects, tools, materials, gestures, traces, sounds. Choose the one that nobody else could use.
-3. **Make it the first thing seen**, at least a third of the first screen, and give it work: it is the title, it carries the data, it shows what the product does, or it is what the visitor plays with. Make it large, and make it a real thing: an object, or a trace on a real surface, rendered ([light.md](light.md)). A ticket holding the facts, a row of small icons, a code window or a small logo is not it.
-4. **Everything else goes quiet.** One memorable thing; around it, few words, plain controls and a lot of space. On a phone too, the title, the main action and the proof of what the product does stay on the first screen: the drawing gets smaller or goes below them.
-5. **Take each colour from a thing you can name in that world**, in its real light: two or three that mark, one of them over a large area. Write each one down with its thing, "the (colour) of the (thing)", never as "a bold blue". Refuse the second average, which comes out as soon as cream is refused: royal blue with yellow.
+2. **Look for the thing in this product's world**: objects, tools, materials, gestures, traces, sounds. Choose the one that nobody else could use.
+3. **Make it the page, not a picture on the page.** It fills the first screen and gives it its composition, and it does work: it carries the data, it shows what the product does, or it is what the visitor plays with. An object is rendered ([light.md](light.md)), a drawing by nature is drawn. A small ticket holding the facts, a row of icons, a code window or a logo is not it.
+4. **Everything else goes quiet.** One memorable thing; around it, few words, controls of the same system and a lot of space. On a phone too, the title, the main action and the proof of what the product does stay on the first screen: the drawing gets smaller or goes below them.
+5. **Take each colour from a thing you can name in that world**, in its real light: two or three that mark, one of them over a large area. Write each one down with its thing, "the (colour) of the (thing)", never as "a bold blue". Refuse the second average, which comes out as soon as cream is refused: royal blue or bottle green with yellow.
 6. **Take a typeface with character for the title**, and one that goes with it for the text. Ship the font files with the page (`npm install @fontsource-variable/<name>`, then copy the `.woff2` and write the `@font-face`): a font that is only on your computer is not there for the visitor.
 7. **Test it.** Replace the name by that of another product. If the page still works, go back to 2.
 
 Then finish it:
 
-- **Light and material.** Read [light.md](light.md) before you make it, and render the leading thing, or the surface it lies on, with its `scripts/render.mjs`: ten seconds, one image, and the page stops looking drawn. One source with a name, seen on every large shape: a lit side, a shade side, a shadow. The ground goes from lit to shade too. A leading thing in flat colours looks like a pictogram.
+- **Light and material**, when the style takes them. Read [light.md](light.md) before you make it, and render the thing, or the surface it lies on, with its `scripts/render.mjs`: ten seconds, one image, and the page stops looking drawn. One source with a name, seen on every large shape: a lit side, a shade side, a shadow. The ground goes from lit to shade too. A thing that should be solid and is in flat colours looks like a pictogram.
 - **Texture** in one place, taken from the material, so quiet that it is felt before it is seen: grain, weave, dots, print. A still image or CSS, never behind text, never on a screen people work in.
 - **Life.** Read [motion.md](motion.md). The leading thing does its own act once when the page opens, stops, then answers the pointer: the light follows, the needle leans.
 - **Continuous corners**, softer than a quarter of a circle. At the same radius they look almost square, so use 1.84 times more. Pills and circles stay round. A block near the edge of another has the radius of its parent minus the gap.

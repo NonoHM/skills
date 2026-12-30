@@ -1,11 +1,28 @@
 ---
 name: ui-design
-description: "Designs or changes a screen so that it is calm, usable, consistent with the rest of the product and unmistakably its own, then checks it in a real browser. Use before building, restyling or fixing any page, component, form, icon or text on screen, and when a screen is called heavy, ugly, generic or AI-looking."
+description: "The one entry point for design work: designs or changes a screen so that it is calm, usable, consistent with the product and unmistakably its own, with light, material and motion where they belong, picks the other design skill that fits when one is needed, then checks the result in a real browser. Use before building, restyling, animating, polishing or fixing any page, component, form, icon or text on screen, before any other design skill, and when a screen is called heavy, ugly, flat, dead, cheap, generic or AI-looking."
 ---
 
 # UI design
 
-The project's own `DESIGN.md` and shared components win over this file. For craft beyond these rules, use the companions in [references.md](references.md) when they are installed. Good and bad versions of each rule are in [examples.md](examples.md).
+The project's own `DESIGN.md` and shared components win over this file. Good and bad versions of each rule are in [examples.md](examples.md).
+
+## 0. Choose what to open
+
+Start here for any design work, then open only the rows that match. When many design skills are installed, call the one of the row, by its name, and leave the others closed: two skills for the same job contradict each other.
+
+| The work | Open here | Call when it is installed |
+| :- | :- | :- |
+| A public page, a new product, a free style | "Give it a world", then [light.md](light.md) and [motion.md](motion.md) | `antialgorithm`, before the first line |
+| One thing moves or should; pressing it feels dead | [motion.md](motion.md) | `emil-design-eng` |
+| Several things move together | [motion.md](motion.md) | `choreograph` |
+| A finger drags, swipes or throws | [motion.md](motion.md) | `gestures` |
+| A page that matters is built, or a page has to be judged | section 3 | `impeccable critique` |
+| Any other change on an inside page | sections 1 to 3 | none |
+
+"Cheap", "dead" or "premium" about an inside page is most often spacing, then the answer to the hand: do section 2, and call `emil-design-eng` for the presses and the panels.
+
+Not installed, and the work deserves it: `bash scripts/companion.sh <name>`, from the folder of this skill, fetches the version that was read for this skill, without installing it, and prints the file to read. It knows all of them but `impeccable`, which has to be [installed](references.md). No network: go on without it, and say so.
 
 ## 1. Before the first line
 
@@ -25,11 +42,11 @@ The project's own `DESIGN.md` and shared components win over this file. For craf
 
 **Give it a world.** For a public page, a new product, or any screen whose style is free. An inside page of a product keeps the world it has.
 
-Look at the list of installed skills first. If `antialgorithm` is there, call it now, for steps 1 to 5. If `impeccable` is there, call it as `impeccable critique` once the first version is on screen, and fix what it finds. The rules of this file still apply.
+If `antialgorithm` is installed, call it now, for steps 1 to 5. If `impeccable` is, call it as `impeccable critique` once the first version is on screen, and fix what it finds. The rules of this file still apply.
 
 1. **Say the average answer, then leave it.** Without a decision, this is what comes out: cream or beige ground, serif title, rust or amber button; or near-black with one neon accent; or a purple gradient; or a centred title over three cards. Its exact opposite is an average too.
 2. **List ten things of this product's world**: objects, tools, materials, gestures, traces, sounds. Choose the one that nobody else could use.
-3. **Make it the first thing seen**, at least a third of the first screen, and give it work: it is the title, it carries the data, it shows what the product does, or it is what the visitor plays with. Draw it large, in SVG or CSS. A ticket holding the facts, a row of small icons, a code window or a small logo is not it.
+3. **Make it the first thing seen**, at least a third of the first screen, and give it work: it is the title, it carries the data, it shows what the product does, or it is what the visitor plays with. Make it large, and make it a real thing: an object, or a trace on a real surface, rendered ([light.md](light.md)). A ticket holding the facts, a row of small icons, a code window or a small logo is not it.
 4. **Everything else goes quiet.** One memorable thing; around it, few words, plain controls and a lot of space. On a phone too, the title, the main action and the proof of what the product does stay on the first screen: the drawing gets smaller or goes below them.
 5. **Take each colour from a thing you can name in that world**, in its real light: two or three that mark, one of them over a large area. Write each one down with its thing, "the (colour) of the (thing)", never as "a bold blue". Refuse the second average, which comes out as soon as cream is refused: royal blue with yellow.
 6. **Take a typeface with character for the title**, and one that goes with it for the text. Ship the font files with the page (`npm install @fontsource-variable/<name>`, then copy the `.woff2` and write the `@font-face`): a font that is only on your computer is not there for the visitor.
@@ -37,7 +54,9 @@ Look at the list of installed skills first. If `antialgorithm` is there, call it
 
 Then finish it:
 
+- **Light and material.** Read [light.md](light.md) before you make it, and render the leading thing, or the surface it lies on, with its `scripts/render.mjs`: ten seconds, one image, and the page stops looking drawn. One source with a name, seen on every large shape: a lit side, a shade side, a shadow. The ground goes from lit to shade too. A leading thing in flat colours looks like a pictogram.
 - **Texture** in one place, taken from the material, so quiet that it is felt before it is seen: grain, weave, dots, print. A still image or CSS, never behind text, never on a screen people work in.
+- **Life.** Read [motion.md](motion.md). The leading thing does its own act once when the page opens, stops, then answers the pointer: the light follows, the needle leans.
 - **Continuous corners**, softer than a quarter of a circle. At the same radius they look almost square, so use 1.84 times more. Pills and circles stay round. A block near the edge of another has the radius of its parent minus the gap.
 
 ```css
@@ -71,7 +90,7 @@ Then finish it:
 
 - Every control answers to the pointer (colour or light, 100 to 150 ms) and to the press (`scale: 0.97`, at once).
 - What opens comes from where it was called: 200 ms in, 150 ms out, `cubic-bezier(0.2, 0, 0, 1)`; 250 ms for a panel from the edge. What changes place slides there, it does not jump.
-- One entrance per public page, on the memorable thing, once. It can answer the pointer or the scroll.
+- One entrance per public page, on the memorable thing, once. Then it answers the pointer, and the scroll on a phone.
 - Only `transform`, `opacity` and colour. It can be interrupted, and for people who ask for reduced motion nothing moves by itself, scripts included: the final state is there at once. Nothing loops in a screen people work in, and nothing moves on what is used a hundred times a day.
 - These times are variables, written once.
 
@@ -86,6 +105,6 @@ Open the page in a real browser at 390 and 1280 px, with real, empty and very lo
 3. What is not aligned, not equal, or touching?
 4. Which rule above does it break?
 5. Does anything touch or cross an edge by accident: the logo at the top, a word, a button?
-6. On a public page: what will be remembered tomorrow? Could another product have it?
+6. On a public page: what will be remembered tomorrow? Could another product have it? Where does the light come from, and what is the thing made of? Look at frames of the opening and with the pointer on each side: what changed?
 
 Fix, look again, then show before and after at the same size. If no browser could run, say that nobody has seen the page.

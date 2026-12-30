@@ -12,6 +12,10 @@
 | "Close account" in blue, acts at once | Quiet red button, then "Close the account? Invoices are deleted after 30 days." with "Close account" and "Cancel" | The buttons name the act, not "Yes" and "No" |
 | A spinner in a button that shrinks | Same width, "Sending" | Nothing around it moves |
 | "Trusted by 10,000 sailors" that nobody counted | A real tide, a boat, and the hours it can leave | Shows the product, invents nothing |
+| A train window made of flat silhouettes and one gradient | The same window rendered: metal that shines on the side of the lamp, a shadow under the sill, a curtain with folds | A shape in one colour is a sign, not a thing |
+| An amber blur in the corner of a dark page | A lamp that is on the picture, and a table that is brighter near it | Light comes from something and falls on something |
+| Every block fades in and slides up, one after the other | The blind goes up once, then the page is still until the pointer moves | The motion says what the product is |
+| A card that floats up and down for ever | The needle leans towards the pointer and comes back | It answers someone |
 | Outer radius 16, padding 8, inner radius 16 | Inner radius 8 | Inner radius = outer radius minus the padding |
 
 ## The "i" button

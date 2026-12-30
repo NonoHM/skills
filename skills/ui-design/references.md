@@ -8,12 +8,14 @@ The table at the top of [SKILL.md](SKILL.md) says which one to call. `scripts/co
 
 | Skill | For | Version | Licence |
 | :- | :- | :- | :- |
-| [impeccable](https://github.com/pbakaus/impeccable) | Critique, audit and polish of a whole interface | `skill-v4.13.21` | Apache-2.0 |
+| [impeccable](https://github.com/pbakaus/impeccable) | Choosing the world of a new page, then its critique | `skill-v4.13.21` | Apache-2.0 |
 | [emilkowalski/skills](https://github.com/emilkowalski/skills) | Motion and the feel of components | commit `3ee2f06` | MIT |
 | [antialgorithm](https://github.com/mankidev/antialgorithm) | Leaving the first, average idea: look, names, words | `v1.1.0` | MIT |
 | [taste-skill](https://github.com/Leonxlnx/taste-skill) | Art direction of a public page | `v2.6.0` | MIT |
 
 impeccable is not fetched by the script: it runs a program that it downloads. Install it yourself, once: `npx impeccable install`. taste-skill is for a public page that deserves more time: it took four to six times longer and cost about four times more than the others.
+
+What impeccable does on your computer, read on 2026-12-30: its launcher downloads one program (0.1.56) and checks its sum before running it. To choose a world it asks an online catalogue, without an account, and its documentation says that no code and no project name is sent. `DO_NOT_TRACK=1` stops its statistics, `IMPECCABLE_OFFLINE=1` stops all network use, and then the catalogue too. The source of the program was not read in full.
 
 One at a time, each for its own job. When a companion and the project's `DESIGN.md` disagree, `DESIGN.md` wins.
 
@@ -67,6 +69,14 @@ Computed styles of nine well-made sites of component libraries and designers, re
 The flat sections are a choice of this skill, not something these sites share.
 
 Thirteen product and designer sites were read the same day, at 1280 px. Each has one memorable thing from its own world (drawn characters, a room, a ruler and a grid, one huge disc), and the rest is plain. Sections are 92 to 144 px apart where it could be read. One uses continuous corners. Times are 100 to 300 ms, most often with a curve that starts fast and ends slowly.
+
+## One style per project
+
+The idea to list several real systems of the audience's world and to let a draw choose comes from [impeccable](https://github.com/pbakaus/impeccable) (Apache-2.0). [style.md](style.md) is a short version of it in its own words, for when impeccable is missing. The draw matters: on the same three free pages (December 2026, two runs each, Claude Sonnet 5.6), agents that chose alone, with `frontend-design` or with impeccable without its catalogue, came back to royal blue and yellow in about eight pages out of twelve. With the catalogue, the pages were a stamp sheet, a card cabinet, an old radio, a Swiss timetable.
+
+`DESIGN.md` follows the open format of [google-labs-code/design.md](https://github.com/google-labs-code/design.md) (version "alpha", read on 2026-12-30). `npx @google/design.md lint DESIGN.md` checks it.
+
+The six families were chosen after two articles on the trends of 2027 and 2026 and the first screens of 24 real sites. Both articles tell of pages that borrow a format people already know, and of a return to what looks made by hand. A trend ages, a departure board does not: the families are things, not trends.
 
 ## Continuous corners
 

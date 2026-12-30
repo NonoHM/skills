@@ -13,6 +13,8 @@
 | A spinner in a button that shrinks | Same width, "Sending" | Nothing around it moves |
 | "Trusted by 10,000 sailors" that nobody counted | A real tide, a boat, and the hours it can leave | Shows the product, invents nothing |
 | A train window made of flat silhouettes and one gradient | The same window rendered: metal that shines on the side of the lamp, a shadow under the sill, a curtain with folds | A shape in one colour is a sign, not a thing |
+| A night train: title and button on the left, a picture of a window on the right | The window is the screen. The title is lettered on its pane, the hours and the button are on the metal plate below | The thing is the page, not a picture on the page |
+| A file tool with a table in a rounded card and three short texts | A sheet of listing paper: holes on both edges, dotted letters, banded rows, "end of page" at the foot | Cover the largest part, and the rest still says which page it is |
 | An amber blur in the corner of a dark page | A lamp that is on the picture, and a table that is brighter near it | Light comes from something and falls on something |
 | Every block fades in and slides up, one after the other | The blind goes up once, then the page is still until the pointer moves | The motion says what the product is |
 | A card that floats up and down for ever | The needle leans towards the pointer and comes back | It answers someone |
